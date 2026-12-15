@@ -1,1 +1,1 @@
-rootProject.name = "Laktone"
+rootProject.name = "LaktoneLib"

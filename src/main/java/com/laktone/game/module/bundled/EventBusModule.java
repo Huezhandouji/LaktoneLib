@@ -1,9 +1,9 @@
-package com.laktone.game.module.standard;
+package com.laktone.game.module.bundled;
 
-import com.laktone.game.module.StandardGameModule;
+import com.laktone.game.module.GameModule;
 import org.jetbrains.annotations.NotNull;
 
-public abstract class EventBusModule extends StandardGameModule {
+public abstract class EventBusModule extends GameModule {
 
     abstract public void registerListener(@NotNull Object listener);
 

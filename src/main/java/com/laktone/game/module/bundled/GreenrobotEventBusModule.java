@@ -1,7 +1,7 @@
-package com.laktone.game.module.standard;
+package com.laktone.game.module.bundled;
 
 
-import com.laktone.game.MiniGame;
+import com.laktone.game.IMiniGame;
 import lombok.val;
 import org.greenrobot.eventbus.EventBus;
 import org.jspecify.annotations.NonNull;
@@ -30,14 +30,14 @@ public class GreenrobotEventBusModule extends EventBusModule {
     }
 
     @Override
-    public void onEnable(MiniGame game) {
+    public void onEnable(IMiniGame game) {
         for (val listener : listeners) {
             eventBus.register(listener);
         }
     }
 
     @Override
-    public void onDisable(MiniGame game) {
+    public void onDisable(IMiniGame game) {
         for (val listener : listeners) {
             eventBus.unregister(listener);
         }

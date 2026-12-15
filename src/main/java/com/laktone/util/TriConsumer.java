@@ -1,4 +1,4 @@
-package com.laktone.artifact;
+package com.laktone.util;
 
 /**
  * 三个形参的consumer。

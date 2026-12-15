@@ -1,11 +1,13 @@
 plugins {
     id("java-library")
+    id("maven-publish")
     id("xyz.jpenilla.run-paper") version "3.1.0"
     id("com.gradleup.shadow") version "9.6.1"
 }
 
 repositories {
     mavenCentral()
+    mavenLocal()
     maven("https://repo.papermc.io/repository/maven-public/")
 }
 
@@ -22,6 +24,9 @@ dependencies {
 
     // greenrobot eventbus
     implementation("org.greenrobot:eventbus-java:3.3.1")
+
+    // HydroArenaAPI 软依赖
+    compileOnly("com.hydroarena:HydroArenaAPI:1.0-SNAPSHOT")
 }
 
 java {
@@ -53,5 +58,13 @@ tasks {
         }
     }
 
+}
+
+publishing {
+    publications {
+        create<MavenPublication>("maven") {
+            from(components["java"])
+        }
+    }
 }
 

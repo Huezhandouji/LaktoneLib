@@ -1,6 +1,6 @@
 package com.laktone.game.stage;
 
-import com.laktone.game.MiniGame;
+import com.laktone.game.IMiniGame;
 import lombok.Getter;
 import lombok.val;
 import org.jetbrains.annotations.NotNull;
@@ -12,40 +12,40 @@ import java.util.function.Consumer;
  * 由多个子阶段组成的大阶段。每次 tick 依次驱动全部子阶段，全部结束即本阶段结束。
  * <p>钩子依靠继承覆写，不想继承时用 {@link #builder(String)} 传 lambda。
  */
-public class ComplexGameStage implements StageRunner {
+public class ComplexGameStage implements IStageRunner {
 
     @Getter
     private final String name;
-    private final List<StageRunner> runners;
+    private final List<IStageRunner> runners;
 
     private State state = State.PENDING;
     private boolean busy;
 
-    public ComplexGameStage(@NotNull String name, @NotNull List<StageRunner> runners){
+    public ComplexGameStage(@NotNull String name, @NotNull List<IStageRunner> runners){
         this.name = Objects.requireNonNull(name);
         this.runners = List.copyOf(runners);
     }
 
-    public static ComplexGameStage ofTasks(@NotNull String name, @NotNull StageTask... tasks) {
-        List<StageRunner> runners = new ArrayList<>(tasks.length);
+    public static ComplexGameStage ofTasks(@NotNull String name, @NotNull IStageTask... tasks) {
+        List<IStageRunner> runners = new ArrayList<>(tasks.length);
         for (val task : tasks) {
             runners.add(new StageTaskRunner(task));
         }
         return new ComplexGameStage(name, runners);
     }
 
-    public static ComplexGameStage ofTasks(@NotNull StageTask... tasks) {
+    public static ComplexGameStage ofTasks(@NotNull IStageTask... tasks) {
         return ofTasks(
                 UUID.randomUUID().toString(),
                 tasks
         );
     }
 
-    public static ComplexGameStage ofRunners(@NotNull String name, @NotNull StageRunner... runners){
+    public static ComplexGameStage ofRunners(@NotNull String name, @NotNull IStageRunner... runners){
         return new ComplexGameStage(name, Arrays.stream(runners).toList());
     }
 
-    public static ComplexGameStage ofRunners(@NotNull StageRunner... runners) {
+    public static ComplexGameStage ofRunners(@NotNull IStageRunner... runners) {
         return ofRunners(
                 UUID.randomUUID().toString(),
                 runners
@@ -65,20 +65,20 @@ public class ComplexGameStage implements StageRunner {
     /**
      * 本阶段开始时调用一次。第一次 tick 的开头，此时尚未驱动任何子阶段
      */
-    protected void onStart(MiniGame game) {
+    protected void onStart(IMiniGame game) {
     }
 
     /**
      * 本阶段结束时调用一次，此时全部子阶段已结束。自然结束、被 abort、子阶段抛异常时都会调用。
      * onStart 抛异常时同样调用
      */
-    protected void onEnd(MiniGame game) {
+    protected void onEnd(IMiniGame game) {
     }
 
     // ===== 生命周期 =====
 
     @Override
-    public final boolean tick(MiniGame game){
+    public final boolean tick(IMiniGame game){
         if (busy) throw new IllegalStateException("reentrant tick");
         if (state == State.DONE) return true;
 
@@ -111,7 +111,7 @@ public class ComplexGameStage implements StageRunner {
     }
 
     @Override
-    public final void abort(MiniGame game){
+    public final void abort(IMiniGame game){
         if (busy) throw new IllegalStateException("reentrant abort");
         if (state != State.RUNNING) return;
 
@@ -159,7 +159,7 @@ public class ComplexGameStage implements StageRunner {
     // ===== 内部 =====
 
     // onStart 失败，本阶段直接结束，再抛出原异常
-    private void endAfterFailure(MiniGame game, RuntimeException failure) {
+    private void endAfterFailure(IMiniGame game, RuntimeException failure) {
         state = State.DONE;
         try {
             onEnd(game);
@@ -187,14 +187,14 @@ public class ComplexGameStage implements StageRunner {
 
     /**
      * {@link ComplexGameStage} 构建器。addTask / addRunner 逐个加入子阶段，onStart / onEnd 传入 lambda 充当钩子，
-     * 方便分步添加task，免去为了写钩子而继承 LargeGameStage
+     * 方便分步添加task，免去为了写钩子而继承 ComplexGameStage
      */
     public static final class Builder {
 
         private final String name;
-        private final List<StageRunner> runners = new ArrayList<>();
-        private Consumer<MiniGame> onStart;
-        private Consumer<MiniGame> onEnd;
+        private final List<IStageRunner> runners = new ArrayList<>();
+        private Consumer<IMiniGame> onStart;
+        private Consumer<IMiniGame> onEnd;
 
         private Builder(@NotNull String name) {
             this.name = Objects.requireNonNull(name);
@@ -203,15 +203,15 @@ public class ComplexGameStage implements StageRunner {
         /**
          * 加入一个子任务，将为这个子任务构建 {@link StageTaskRunner}，然后按加入顺序驱动。
          */
-        public Builder addTask(@NotNull StageTask task) {
+        public Builder addTask(@NotNull IStageTask task) {
             runners.add(new StageTaskRunner(Objects.requireNonNull(task, "task")));
             return this;
         }
 
         /**
-         * 加入一个子阶段runner（嵌套的 LargeGameStage 或自定义 StageRunner），按加入顺序驱动
+         * 加入一个子阶段runner（嵌套的 ComplexGameStage 或自定义 IStageRunner），按加入顺序驱动
          */
-        public Builder addRunner(@NotNull StageRunner runner) {
+        public Builder addRunner(@NotNull IStageRunner runner) {
             runners.add(Objects.requireNonNull(runner, "runner"));
             return this;
         }
@@ -219,7 +219,7 @@ public class ComplexGameStage implements StageRunner {
         /**
          * 设置阶段开启回调，多次设置以最后一次为准
          */
-        public Builder onStart(@NotNull Consumer<MiniGame> onStart) {
+        public Builder onStart(@NotNull Consumer<IMiniGame> onStart) {
             this.onStart = Objects.requireNonNull(onStart, "onStart");
             return this;
         }
@@ -227,7 +227,7 @@ public class ComplexGameStage implements StageRunner {
         /**
          * 设置阶段结束回调，多次设置以最后一次为准
          */
-        public Builder onEnd(@NotNull Consumer<MiniGame> onEnd) {
+        public Builder onEnd(@NotNull Consumer<IMiniGame> onEnd) {
             this.onEnd = Objects.requireNonNull(onEnd, "onEnd");
             return this;
         }
@@ -241,12 +241,12 @@ public class ComplexGameStage implements StageRunner {
             val end = onEnd;
             return new ComplexGameStage(name, runners) {
                 @Override
-                protected void onStart(MiniGame game) {
+                protected void onStart(IMiniGame game) {
                     if (start != null) start.accept(game);
                 }
 
                 @Override
-                protected void onEnd(MiniGame game) {
+                protected void onEnd(IMiniGame game) {
                     if (end != null) end.accept(game);
                 }
             };

@@ -1,4 +1,4 @@
-package com.laktone.artifact;
+package com.laktone.util;
 
 import lombok.val;
 import org.jetbrains.annotations.NotNull;

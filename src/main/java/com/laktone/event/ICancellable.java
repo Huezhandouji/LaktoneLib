@@ -1,6 +1,6 @@
 package com.laktone.event;
 
-public interface Cancellable {
+public interface ICancellable {
 
     boolean isCancelled();
 

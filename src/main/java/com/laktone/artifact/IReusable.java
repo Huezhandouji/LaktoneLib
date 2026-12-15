@@ -3,7 +3,7 @@ package com.laktone.artifact;
 /**
  * 一个可以复用的构件。
  */
-public interface Reusable {
+public interface IReusable {
 
     void reset();
 

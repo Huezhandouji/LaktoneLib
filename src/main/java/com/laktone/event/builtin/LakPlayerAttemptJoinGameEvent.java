@@ -1,7 +1,7 @@
 package com.laktone.event.builtin;
 
 import com.laktone.event.LakCancellablePlayerEvent;
-import com.laktone.game.module.standard.PlayerManagerModule;
+import com.laktone.game.module.bundled.PlayerManagerModule;
 import lombok.Getter;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;

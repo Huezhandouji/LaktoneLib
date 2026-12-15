@@ -1,4 +1,4 @@
-package com.laktone.game.module.standard;
+package com.laktone.game.module.bundled;
 
 import com.laktone.event.LakPlayerEvent;
 import com.laktone.event.builtin.LakPlayerAttemptJoinGameEvent;
@@ -6,8 +6,8 @@ import com.laktone.event.builtin.LakPlayerJoinEvent;
 import com.laktone.event.builtin.LakPlayerLeaveGameEvent;
 import com.laktone.event.builtin.LakPlayerPostJoinGameEvent;
 import com.laktone.event.builtin.LakPlayerPreJoinGameEvent;
-import com.laktone.game.MiniGame;
-import com.laktone.game.module.StandardGameModule;
+import com.laktone.game.IMiniGame;
+import com.laktone.game.module.GameModule;
 import com.laktone.player.ManagedPlayer;
 import lombok.val;
 import org.bukkit.entity.Player;
@@ -34,10 +34,10 @@ import java.util.function.Consumer;
  * 要做逐玩家业务清理可覆写 onDisable，在 super 之前遍历名册。
  * <p>默认构造 {@link ManagedPlayer}；要换成自定义玩家子类，继承本类并覆写 {@link #createManagedPlayer(Player)}。
  */
-public class PlayerManagerModule extends StandardGameModule {
+public class PlayerManagerModule extends GameModule {
 
     // 所属游戏：首次启用时捕获（供 isBelongs 查询），模块实例终身归属一个游戏，不随启停清除
-    private MiniGame game;
+    private IMiniGame game;
 
     // 事件总线：onEnable 时解析并登记桥接，onDisable 时注销并释放
     private EventBusModule eventBus;
@@ -125,7 +125,7 @@ public class PlayerManagerModule extends StandardGameModule {
     /**
      * 本管理器是否属于指定游戏。游戏引用在首次启用时捕获：启用前恒为 false。
      */
-    public boolean isBelongs(@Nullable MiniGame game) {
+    public boolean isBelongs(@Nullable IMiniGame game) {
         return game != null && game == this.game;
     }
 
@@ -223,7 +223,7 @@ public class PlayerManagerModule extends StandardGameModule {
     // ===== 生命周期 =====
 
     @Override
-    public void onEnable(MiniGame game) {
+    public void onEnable(IMiniGame game) {
         // 首次启用捕获游戏引用；模块实例终身归属一个游戏，不随启停清除
         if (this.game == null) this.game = game;
         // 总线是游戏的内置模块，正常装配下不会缺失；缺失即装配错误，fail-fast
@@ -236,7 +236,7 @@ public class PlayerManagerModule extends StandardGameModule {
     }
 
     @Override
-    public void onDisable(MiniGame game) {
+    public void onDisable(IMiniGame game) {
         // 先注销桥接：清册期间不再有事件路由进来
         if (eventBus != null) {
             eventBus.unregisterListener(this);

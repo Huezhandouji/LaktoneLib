@@ -1,31 +1,31 @@
 package com.laktone.game.stage;
 
-import com.laktone.game.MiniGame;
+import com.laktone.game.IMiniGame;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Objects;
 
-public final class StageTaskRunner implements StageRunner {
+public final class StageTaskRunner implements IStageRunner {
 
-    private final StageTask task;
+    private final IStageTask task;
     private State state = State.PENDING;
     private boolean busy;
 
     @ApiStatus.Internal
-    public StageTaskRunner(@NotNull StageTask task){
+    public StageTaskRunner(@NotNull IStageTask task){
         this.task = Objects.requireNonNull(task);
     }
 
 
-    public StageTaskRunner of(@NotNull StageTask task){
+    public StageTaskRunner of(@NotNull IStageTask task){
         Objects.requireNonNull(task);
         return new StageTaskRunner(task);
     }
 
 
     @Override
-    public boolean tick(MiniGame game) {
+    public boolean tick(IMiniGame game) {
         if (busy) throw new IllegalStateException("reentrant tick");
 
         busy = true;
@@ -61,7 +61,7 @@ public final class StageTaskRunner implements StageRunner {
         }
     }
 
-    private void endAfterFailure(MiniGame game, RuntimeException failure) {
+    private void endAfterFailure(IMiniGame game, RuntimeException failure) {
         state = State.DONE;
         try {
             task.end(game);
@@ -71,7 +71,7 @@ public final class StageTaskRunner implements StageRunner {
     }
 
     @Override
-    public void abort(MiniGame game) {
+    public void abort(IMiniGame game) {
         if (busy) throw new IllegalStateException("reentrant abort");
         if (state != State.RUNNING) return;
 

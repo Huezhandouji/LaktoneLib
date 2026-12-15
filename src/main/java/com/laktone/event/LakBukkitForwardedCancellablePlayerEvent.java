@@ -11,7 +11,7 @@ import org.jetbrains.annotations.NotNull;
  * 由可取消的 Bukkit PlayerEvent 转发而来的 LakEvent 基类。
  * <p>取消状态记在 Lak 事件上，由 BukkitEventForwarderModule 在发布后写回 {@link #getRawEvent()}。
  */
-public abstract class LakBukkitForwardedCancellablePlayerEvent<T extends Event> extends LakBukkitForwardedPlayerEvent<T> implements Cancellable {
+public abstract class LakBukkitForwardedCancellablePlayerEvent<T extends Event> extends LakBukkitForwardedPlayerEvent<T> implements ICancellable {
 
     @Getter @Setter
     private boolean cancelled = false;

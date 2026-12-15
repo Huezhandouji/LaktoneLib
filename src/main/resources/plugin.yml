@@ -1,9 +1,12 @@
-name: Laktone
+name: LaktoneLib
 version: '${version}'
 
 main: com.laktone.LaktonePlugin
 paper-plugin-loader: com.laktone.LaktonePluginLoader
 api-version: '1.21.11'
 load: POSTWORLD
+
+softdepend:
+  - HydroArenaAPI
 
 authors: [ HueZhandouji ]

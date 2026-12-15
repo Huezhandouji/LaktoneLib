@@ -1,9 +1,9 @@
 package com.laktone.player;
 
-import com.laktone.artifact.ConsumerQueue;
+import com.laktone.util.ConsumerQueue;
 import com.laktone.event.LakPlayerEvent;
-import com.laktone.game.MiniGame;
-import com.laktone.game.module.standard.PlayerManagerModule;
+import com.laktone.game.IMiniGame;
+import com.laktone.game.module.bundled.PlayerManagerModule;
 import lombok.Getter;
 import lombok.val;
 import org.bukkit.Bukkit;
@@ -19,12 +19,10 @@ import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
- * 被玩家管理器托管的玩家。
+ * 被玩家管理器托管的玩家。提供一系列实用的操作，如等到玩家在线时执行操作。
  * <p>实例由所属管理器在加入流程中创建，移出名册时终结（{@link #discard()}），生命周期仅限一局游戏。
- * 行为可以组合方式挂接（{@link #runOnEvent(Consumer)} 等），也可以继承本类承载每玩家状态与类型化 API
- * （经管理器的 createManagedPlayer 钩子进入名册，见 {@link PlayerManagerModule}）。
- * <p>离线期间的操作经 {@link #runWhenOnline(Consumer)} 排队，玩家重新进服时由所属管理器冲刷
- * （依赖 {@link com.laktone.event.builtin.LakPlayerJoinEvent} 到达事件总线，即装配了 BukkitEventForwarderModule 的工程）。
+ * <p>可以继承本类承载每玩家状态与类型化 API
+ * <p>依赖 {@link com.laktone.event.builtin.LakPlayerJoinEvent} 到达事件总线
  */
 public class ManagedPlayer {
 
@@ -97,7 +95,7 @@ public class ManagedPlayer {
      * 查询本实例是否属于指定游戏：从所属管理器查询。
      * <p>管理器在首次启用后持有游戏引用，启用前恒为 false。
      */
-    public boolean isBelongs(@Nullable MiniGame game) {
+    public boolean isBelongs(@Nullable IMiniGame game) {
         return this.manager.isBelongs(game);
     }
 

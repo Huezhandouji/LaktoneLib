@@ -1,4 +1,4 @@
-package com.laktone.game.module.standard;
+package com.laktone.game.module.bundled;
 
 import com.laktone.event.LakBukkitForwardedCancellableEvent;
 import com.laktone.event.LakBukkitForwardedCancellablePlayerEvent;
@@ -12,8 +12,8 @@ import com.laktone.event.builtin.LakPlayerJoinEvent;
 import com.laktone.event.builtin.LakPlayerMoveEvent;
 import com.laktone.event.builtin.LakPlayerQuitEvent;
 import com.laktone.event.builtin.LakPlayerRespawnEvent;
-import com.laktone.game.MiniGame;
-import com.laktone.game.module.StandardGameModule;
+import com.laktone.game.IMiniGame;
+import com.laktone.game.module.GameModule;
 import com.laktone.player.ManagedPlayer;
 import lombok.val;
 import org.bukkit.entity.Player;
@@ -29,12 +29,10 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
-import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
-import java.util.Objects;
 
 /**
  * Bukkit 事件转发模块：监听常见 Bukkit 事件，包装成 Lak 事件发布到 {@link EventBusModule}。
@@ -50,31 +48,26 @@ import java.util.Objects;
  * <p>可取消事件双向同步：已被取消的 Bukkit 事件不再转发（ignoreCancelled）；
  * 转发后若 Lak 事件被总线监听器取消，取消状态写回它持有的原 Bukkit 事件。
  */
-public class BukkitEventForwarderModule extends StandardGameModule implements Listener {
+public class BukkitEventForwarderModule extends GameModule implements Listener {
 
-    private final Plugin plugin;
     private EventBusModule eventBusModule;
     // 已安装的玩家管理器：玩家事件按其名册过滤，为空时不转发玩家事件
     private List<PlayerManagerModule> playerManagers = List.of();
 
-    public BukkitEventForwarderModule(@NotNull Plugin plugin) {
-        this.plugin = Objects.requireNonNull(plugin, "plugin arg cannot be null");
-    }
-
-
     @Override
-    public final void onEnable(MiniGame game) {
+    public final void onEnable(IMiniGame game) {
         this.eventBusModule = game.getModuleManager().getModuleFirst(EventBusModule.class);
         if (this.eventBusModule == null) {
             // 总线是游戏的内置模块，正常装配下不会缺失；缺失即装配错误，fail-fast
             throw new IllegalStateException("EventBusModule is not installed; BukkitEventForwarderModule requires an event bus");
         }
         this.playerManagers = game.getModuleManager().getAllModulesByClass(PlayerManagerModule.class);
+        val plugin = game.getPlugin();
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
     }
 
     @Override
-    public final void onDisable(MiniGame game) {
+    public final void onDisable(IMiniGame game) {
         // 先注销监听再清引用：注销之后不会有事件进入本模块的处理器
         HandlerList.unregisterAll(this);
         this.playerManagers = List.of();

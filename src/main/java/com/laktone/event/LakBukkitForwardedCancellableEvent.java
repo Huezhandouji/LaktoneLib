@@ -11,7 +11,7 @@ import org.jetbrains.annotations.NotNull;
  * <p>与 {@link CancellableLakEvent} 平行的分支
  * 取消字段在此重复声明。
  */
-public abstract class LakBukkitForwardedCancellableEvent<T extends Event> extends LakBukkitForwardedEvent<T> implements Cancellable {
+public abstract class LakBukkitForwardedCancellableEvent<T extends Event> extends LakBukkitForwardedEvent<T> implements ICancellable {
 
     @Getter @Setter
     private boolean cancelled = false;
