@@ -7,61 +7,63 @@ import org.bukkit.World;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.util.Vector;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Objects;
 
 /**
- * 表示一个长方体区域。由 {@link Location} 原点和相对原点的 xyz 偏移确定。
+ * 表示一个长方体区域。由世界、{@link Vector} 原点和相对原点的 xyz 偏移确定。
  * <p>偏移可为负（向负方向延伸），为 0 时该轴退化为 平面 / 线段 / 点 。
  */
 public final class CubeRegion implements IRegion {
 
-    private final Location origin;
+    @Nullable
+    private final World world;
+    private final Vector origin;
     private final Vector offset;
 
-    private CubeRegion(Location origin, Vector offset) {
+    private CubeRegion(@Nullable World world, Vector origin, Vector offset) {
         if (!isFinite(origin.getX(), origin.getY(), origin.getZ(), offset.getX(), offset.getY(), offset.getZ())) {
             throw new IllegalArgumentException("CubeRegion components must all be finite!");
         }
-        // Location / Vector 都是可变对象，存副本而不是直接持有调用方传入的实例
-        this.origin = new Location(origin.getWorld(), origin.getX(), origin.getY(), origin.getZ());
+        // Vector 是可变对象，存副本而不是直接持有调用方传入的实例
+        this.world = world;
+        this.origin = origin.clone();
         this.offset = offset.clone();
     }
 
     // -----创建-----
 
     /**
-     * 由原点与相对原点的偏移创建。
+     * 由世界、原点与相对原点的偏移创建。
      *
-     * @param origin 原点位置。包含世界信息，忽略 yaw / pitch
+     * @param world  所属世界，可为 null
+     * @param origin 原点位置
      * @param offset 相对原点的偏移，各分量可为负
      * @return 长方体区域
      * @throws NullPointerException     origin 或 offset 为 null
      * @throws IllegalArgumentException 原点或偏移任一分量为 NaN / Infinity
      */
-    public static @NotNull CubeRegion of(@NotNull Location origin, @NotNull Vector offset) {
+    public static @NotNull CubeRegion of(@Nullable World world, @NotNull Vector origin, @NotNull Vector offset) {
         Objects.requireNonNull(origin, "origin");
         Objects.requireNonNull(offset, "offset");
-        return new CubeRegion(origin, offset);
+        return new CubeRegion(world, origin, offset);
     }
 
     /**
-     * 由任意两对角点创建：以 a 为原点，b 相对 a 的位移为偏移。
+     * 由世界与任意两对角点创建：以 a 为原点，b 相对 a 的位移为偏移。
      *
-     * @param a 对角点一（原点）
-     * @param b 对角点二
+     * @param world 所属世界，可为 null
+     * @param a     对角点一（原点）
+     * @param b     对角点二
      * @return 长方体区域
      * @throws NullPointerException     a 或 b 为 null
-     * @throws IllegalArgumentException 两点世界不同，或任一分量为 NaN / Infinity
+     * @throws IllegalArgumentException 任一分量为 NaN / Infinity
      */
-    public static @NotNull CubeRegion ofCorners(@NotNull Location a, @NotNull Location b) {
+    public static @NotNull CubeRegion ofCorners(@Nullable World world, @NotNull Vector a, @NotNull Vector b) {
         Objects.requireNonNull(a, "a");
         Objects.requireNonNull(b, "b");
-        World aWorld = a.getWorld();
-        if (!Objects.equals(aWorld, b.getWorld())) {
-            throw new IllegalArgumentException("CubeRegion corners must be in the same world!");
-        }
-        return new CubeRegion(a, new Vector(b.getX() - a.getX(), b.getY() - a.getY(), b.getZ() - a.getZ()));
+        return new CubeRegion(world, a, new Vector(b.getX() - a.getX(), b.getY() - a.getY(), b.getZ() - a.getZ()));
     }
 
     /**
@@ -114,7 +116,7 @@ public final class CubeRegion implements IRegion {
                     val vec2 = section.getVector("corner2");
                     if (vec2 == null) return null;
 
-                    return CubeRegion.ofCorners(vec1.toLocation(world), vec2.toLocation(world));
+                    return CubeRegion.ofCorners(world, vec1, vec2);
                 }
                 case "origin_and_size" -> {
                     val origin = section.getVector("origin");
@@ -122,7 +124,7 @@ public final class CubeRegion implements IRegion {
                     val size = section.getVector("size");
                     if (size == null) return null;
 
-                    return CubeRegion.of(origin.toLocation(world), size);
+                    return CubeRegion.of(world, origin, size);
                 }
                 default -> {
                     return null;
@@ -148,7 +150,7 @@ public final class CubeRegion implements IRegion {
      *
      * @return 新建副本
      */
-    public @NotNull Location getOrigin() {
+    public @NotNull Vector getOrigin() {
         return origin.clone();
     }
 
@@ -194,10 +196,10 @@ public final class CubeRegion implements IRegion {
      * @return 新建副本
      */
     public @NotNull Location getMin() {
-        return origin.clone().add(
-                Math.min(0, offset.getX()),
-                Math.min(0, offset.getY()),
-                Math.min(0, offset.getZ()));
+        return new Location(world,
+                origin.getX() + Math.min(0, offset.getX()),
+                origin.getY() + Math.min(0, offset.getY()),
+                origin.getZ() + Math.min(0, offset.getZ()));
     }
 
     /**
@@ -206,10 +208,10 @@ public final class CubeRegion implements IRegion {
      * @return 新建副本
      */
     public @NotNull Location getMax() {
-        return origin.clone().add(
-                Math.max(0, offset.getX()),
-                Math.max(0, offset.getY()),
-                Math.max(0, offset.getZ()));
+        return new Location(world,
+                origin.getX() + Math.max(0, offset.getX()),
+                origin.getY() + Math.max(0, offset.getY()),
+                origin.getZ() + Math.max(0, offset.getZ()));
     }
 
     /**
@@ -219,7 +221,10 @@ public final class CubeRegion implements IRegion {
      */
     @Override
     public @NotNull Location getCenter() {
-        return origin.clone().add(offset.getX() / 2d, offset.getY() / 2d, offset.getZ() / 2d);
+        return new Location(world,
+                origin.getX() + offset.getX() / 2d,
+                origin.getY() + offset.getY() / 2d,
+                origin.getZ() + offset.getZ() / 2d);
     }
 
     /**
@@ -231,7 +236,7 @@ public final class CubeRegion implements IRegion {
     @Override
     public boolean contains(@NotNull Location location) {
         Objects.requireNonNull(location, "location");
-        if (!Objects.equals(origin.getWorld(), location.getWorld())) {
+        if (!Objects.equals(world, location.getWorld())) {
             return false;
         }
         double x = location.getX();
@@ -255,10 +260,10 @@ public final class CubeRegion implements IRegion {
      */
     @Override
     public @NotNull Location randomPoint() {
-        return origin.clone().add(
-                offset.getX() * Math.random(),
-                offset.getY() * Math.random(),
-                offset.getZ() * Math.random());
+        return new Location(world,
+                origin.getX() + offset.getX() * Math.random(),
+                origin.getY() + offset.getY() * Math.random(),
+                origin.getZ() + offset.getZ() * Math.random());
     }
 
     @Override
@@ -269,17 +274,21 @@ public final class CubeRegion implements IRegion {
         if (!(o instanceof CubeRegion other)) {
             return false;
         }
-        return origin.equals(other.origin) && offset.equals(other.offset);
+        return Objects.equals(world, other.world)
+                && origin.equals(other.origin)
+                && offset.equals(other.offset);
     }
 
     @Override
     public int hashCode() {
-        return 31 * origin.hashCode() + offset.hashCode();
+        int result = Objects.hashCode(world);
+        result = 31 * result + origin.hashCode();
+        result = 31 * result + offset.hashCode();
+        return result;
     }
 
     @Override
     public String toString() {
-        World world = origin.getWorld();
         return "CubeRegion[world=" + (world != null ? world.getName() : null)
                 + ", origin=(" + origin.getX() + ", " + origin.getY() + ", " + origin.getZ()
                 + "), offset=(" + offset.getX() + ", " + offset.getY() + ", " + offset.getZ() + ")]";

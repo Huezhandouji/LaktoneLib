@@ -26,7 +26,10 @@ public class GreenrobotEventBusModule extends EventBusModule {
 
     @Override
     public void onInstall() {
-        this.eventBus = new EventBus();
+        this.eventBus = EventBus.builder()
+                .logNoSubscriberMessages(false)
+                .sendNoSubscriberEvent(false)
+                .build();
     }
 
     @Override

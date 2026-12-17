@@ -5,44 +5,43 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.util.Vector;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Objects;
 
 /**
- * 表示一个球体区域。包含 {@link Location} 中心点和半径。
+ * 表示一个球体区域。包含 {@link Vector} 中心点和半径。
  * <p>半径 >= 0。当半径等于0时，退化为一个点。
  */
 public final class SphereRegion implements IRegion {
     @Nullable
     private final World world;
-    private final double centerX;
-    private final double centerY;
-    private final double centerZ;
+    private final Vector center;
     private final double radius;
 
-    private SphereRegion(@Nullable World world, double centerX, double centerY, double centerZ, double radius) {
+    private SphereRegion(@Nullable World world, Vector center, double radius) {
         if (Double.isNaN(radius) || Double.isInfinite(radius) || radius < 0) {
             throw new IllegalArgumentException("SphereRegion radius must be finite and non-negative: " + radius);
         }
+        // Vector 是可变对象，存副本而不是直接持有调用方传入的实例
         this.world = world;
-        this.centerX = centerX;
-        this.centerY = centerY;
-        this.centerZ = centerZ;
+        this.center = center.clone();
         this.radius = radius;
     }
 
     /**
-     * 由球心与半径创建。
+     * 由世界、球心与半径创建。
      *
-     * @param center 球心位置。包含世界信息，忽略 yaw / pitch
+     * @param world  所属世界，可为 null
+     * @param center 球心位置
      * @param radius 半径，允许 0，禁止负数
      * @return 球体区域
      * @throws NullPointerException     center 为 null
      * @throws IllegalArgumentException radius 为负 / NaN / Infinity，或球心任一分量为 NaN / Infinity
      */
-    public static @NotNull SphereRegion of(@NotNull Location center, double radius) {
+    public static @NotNull SphereRegion of(@Nullable World world, @NotNull Vector center, double radius) {
         Objects.requireNonNull(center, "center");
         double x = center.getX();
         double y = center.getY();
@@ -52,7 +51,7 @@ public final class SphereRegion implements IRegion {
                 || Double.isNaN(z) || Double.isInfinite(z)) {
             throw new IllegalArgumentException("SphereRegion center components must be finite!");
         }
-        return new SphereRegion(center.getWorld(), x, y, z, radius);
+        return new SphereRegion(world, center, radius);
     }
 
     /**
@@ -87,7 +86,7 @@ public final class SphereRegion implements IRegion {
             if (centre == null) return null;
             val radius = section.getDouble("radius");
 
-            return SphereRegion.of(centre.toLocation(world), radius);
+            return SphereRegion.of(world, centre, radius);
         }
         catch (RuntimeException ignored) {
             return null;
@@ -102,7 +101,7 @@ public final class SphereRegion implements IRegion {
      */
     @Override
     public @NotNull Location getCenter() {
-        return new Location(world, centerX, centerY, centerZ);
+        return new Location(world, center.getX(), center.getY(), center.getZ());
     }
 
     /**
@@ -123,9 +122,9 @@ public final class SphereRegion implements IRegion {
     @Override
     public boolean contains(@NotNull Location location) {
         Objects.requireNonNull(location, "location");
-        double dx = location.getX() - centerX;
-        double dy = location.getY() - centerY;
-        double dz = location.getZ() - centerZ;
+        double dx = location.getX() - center.getX();
+        double dy = location.getY() - center.getY();
+        double dz = location.getZ() - center.getZ();
         return Objects.equals(world, location.getWorld())
                 && dx * dx + dy * dy + dz * dz <= radius * radius;
     }
@@ -145,9 +144,9 @@ public final class SphereRegion implements IRegion {
         double sinPhi = Math.sin(phi);
         return new Location(
                 world,
-                centerX + r * sinPhi * Math.cos(theta),
-                centerY + r * sinPhi * Math.sin(theta),
-                centerZ + r * Math.cos(phi));
+                center.getX() + r * sinPhi * Math.cos(theta),
+                center.getY() + r * sinPhi * Math.sin(theta),
+                center.getZ() + r * Math.cos(phi));
     }
 
     @Override
@@ -159,16 +158,13 @@ public final class SphereRegion implements IRegion {
             return false;
         }
         return Objects.equals(world, other.world)
-                && centerX == other.centerX && centerY == other.centerY
-                && centerZ == other.centerZ && radius == other.radius;
+                && center.equals(other.center) && radius == other.radius;
     }
 
     @Override
     public int hashCode() {
         int result = Objects.hashCode(world);
-        result = 31 * result + Double.hashCode(centerX);
-        result = 31 * result + Double.hashCode(centerY);
-        result = 31 * result + Double.hashCode(centerZ);
+        result = 31 * result + center.hashCode();
         result = 31 * result + Double.hashCode(radius);
         return result;
     }
@@ -177,6 +173,6 @@ public final class SphereRegion implements IRegion {
     public String toString() {
         String worldName = world != null ? world.getName() : "null";
         return "SphereRegion[world=" + worldName
-                + ", center=(" + centerX + ", " + centerY + ", " + centerZ + "), radius=" + radius + "]";
+                + ", center=(" + center.getX() + ", " + center.getY() + ", " + center.getZ() + "), radius=" + radius + "]";
     }
 }
