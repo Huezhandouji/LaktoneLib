@@ -17,7 +17,7 @@ import java.util.stream.Stream;
 @ApiStatus.Internal
 public final class ArenaFileManager {
 
-    public static final String WORLD_PREFIX = "zeolite_arena_";
+    public static final String WORLD_PREFIX = "lakarena_";
 
     private static final Pattern WORLD_NAME_PATTERN = Pattern.compile(
         WORLD_PREFIX + "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
