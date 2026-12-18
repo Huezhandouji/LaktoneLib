@@ -1,6 +1,6 @@
 package com.laktone.event.builtin;
 
-import com.laktone.event.LakPlayerEvent;
+import com.laktone.event.MgPlayerEvent;
 import com.laktone.game.module.bundled.PlayerManagerModule;
 import com.laktone.player.ManagedPlayer;
 import lombok.Getter;
@@ -14,13 +14,13 @@ import org.jetbrains.annotations.Nullable;
  * 事件返回后管理器将其移出并终结实例。
  * <p>玩家离线时 rawPlayer 为 null，以 {@link #getManagedPlayer()} 为准。
  */
-public class LakPlayerLeaveGameEvent extends LakPlayerEvent {
+public class MgPlayerLeaveGameEvent extends MgPlayerEvent {
 
     // 发布该事件的管理器
     @Getter
     private final PlayerManagerModule source;
 
-    public LakPlayerLeaveGameEvent(@NotNull PlayerManagerModule source, @Nullable Player rawPlayer, @NotNull ManagedPlayer managedPlayer) {
+    public MgPlayerLeaveGameEvent(@NotNull PlayerManagerModule source, @Nullable Player rawPlayer, @NotNull ManagedPlayer managedPlayer) {
         super(rawPlayer, managedPlayer);
         this.source = source;
     }

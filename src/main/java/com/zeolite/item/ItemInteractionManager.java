@@ -2,10 +2,10 @@ package com.zeolite.item;
 
 import com.zeolite.internal.LazyModuleHost;
 import com.zeolite.internal.ModuleBootstrap;
-import com.zeolite.internal.ZeoliteEventBus;
-import com.zeolite.item.event.ZeoliteInventoryClickEvent;
-import com.zeolite.item.event.ZeoliteInventoryDragEvent;
-import com.zeolite.item.event.ZeoliteItemInteractionEvent;
+import com.zeolite.internal.LiEventBus;
+import com.zeolite.item.event.LiInventoryClickEvent;
+import com.zeolite.item.event.LiInventoryDragEvent;
+import com.zeolite.item.event.LiItemInteractionEvent;
 import com.zeolite.item.internal.InventoryInteractionListener;
 import com.zeolite.item.internal.ItemInteractionListener;
 import org.bukkit.NamespacedKey;
@@ -48,9 +48,9 @@ public final class ItemInteractionManager {
         instance.itemInteractionPdcKey = new NamespacedKey(plugin, "item_interaction");
 
 
-        ZeoliteEventBus.get().subscribe(ZeoliteItemInteractionEvent.class, instance::onItemInteractionZEvent);
-        ZeoliteEventBus.get().subscribe(ZeoliteInventoryClickEvent.class, instance::onInventoryClickZEvent);
-        ZeoliteEventBus.get().subscribe(ZeoliteInventoryDragEvent.class, instance::onInventoryDragZEvent);
+        LiEventBus.get().subscribe(LiItemInteractionEvent.class, instance::onItemInteractionLEvent);
+        LiEventBus.get().subscribe(LiInventoryClickEvent.class, instance::onInventoryClickLEvent);
+        LiEventBus.get().subscribe(LiInventoryDragEvent.class, instance::onInventoryDragLEvent);
 
         return instance;
     }
@@ -78,53 +78,53 @@ public final class ItemInteractionManager {
     }
 
 
-    public void onItemInteractionZEvent(ZeoliteItemInteractionEvent zEvent) {
+    public void onItemInteractionLEvent(LiItemInteractionEvent lEvent) {
         // 换手时双手物品都参与：getItem() 是换手前主手，getOffHandItem() 是换手前副手，
         // 任一带交互标记即分发到对应定义，同一定义只分发一次；其余类型只看 getItem()
         LinkedHashSet<ItemInteractionDefinition> definitions = new LinkedHashSet<>();
-        if(zEvent.getType() == ItemInteractionType.SWAP_HAND) {
-            addResolvedDefinition(zEvent.getOffHandItem(), definitions);
+        if(lEvent.getType() == ItemInteractionType.SWAP_HAND) {
+            addResolvedDefinition(lEvent.getOffHandItem(), definitions);
         }
-        addResolvedDefinition(zEvent.getItem(), definitions);
+        addResolvedDefinition(lEvent.getItem(), definitions);
 
         for(ItemInteractionDefinition definition : definitions){
-            for(Consumer<ZeoliteItemInteractionEvent> listener : definition.getItemInteractionListeners()){
-                listener.accept(zEvent);
+            for(Consumer<LiItemInteractionEvent> listener : definition.getItemInteractionListeners()){
+                listener.accept(lEvent);
             }
         }
     }
 
-    public void onInventoryClickZEvent(ZeoliteInventoryClickEvent zEvent) {
+    public void onInventoryClickLEvent(LiInventoryClickEvent lEvent) {
         // 一次点击可能有多件物品参与：被点格物品（currentItem）恒参与；
         // 光标物品在放置/交换/收集（DOUBLE_CLICK）与丢出窗口（WINDOW_BORDER_*）时参与；
         // 数字键（NUMBER_KEY）换入的是热键栏物品，F 键（SWAP_OFFHAND）换入的是副手物品。
         // 任一参与物品带交互标记即分发到对应定义，同一定义只分发一次
         LinkedHashSet<ItemInteractionDefinition> definitions = new LinkedHashSet<>();
-        addResolvedDefinition(zEvent.getCurrentItem(), definitions);
+        addResolvedDefinition(lEvent.getCurrentItem(), definitions);
 
-        ClickType click = zEvent.getRawEvent().getClick();
+        ClickType click = lEvent.getRawEvent().getClick();
         switch (click) {
             case LEFT, RIGHT, DOUBLE_CLICK, WINDOW_BORDER_LEFT, WINDOW_BORDER_RIGHT ->
-                    addResolvedDefinition(zEvent.getCursorItem(), definitions);
-            case NUMBER_KEY -> addResolvedDefinition(getHotbarButtonItem(zEvent), definitions);
-            case SWAP_OFFHAND -> addResolvedDefinition(zEvent.getRawEvent().getWhoClicked().getInventory().getItemInOffHand(), definitions);
+                    addResolvedDefinition(lEvent.getCursorItem(), definitions);
+            case NUMBER_KEY -> addResolvedDefinition(getHotbarButtonItem(lEvent), definitions);
+            case SWAP_OFFHAND -> addResolvedDefinition(lEvent.getRawEvent().getWhoClicked().getInventory().getItemInOffHand(), definitions);
             default -> { }
         }
 
         for(ItemInteractionDefinition definition : definitions){
-            for(Consumer<ZeoliteInventoryClickEvent> listener : definition.getClickListeners()){
-                listener.accept(zEvent);
+            for(Consumer<LiInventoryClickEvent> listener : definition.getClickListeners()){
+                listener.accept(lEvent);
             }
         }
     }
 
-    public void onInventoryDragZEvent(ZeoliteInventoryDragEvent zEvent) {
+    public void onInventoryDragLEvent(LiInventoryDragEvent lEvent) {
         // 被拖的是 oldCursor（拖拽开始前光标持有的物品）；cursorItem 是拖拽结束后的光标残留，识别不到被拖物品
-        ItemInteractionDefinition definition = resolveDefinition(zEvent.getOldCursor());
+        ItemInteractionDefinition definition = resolveDefinition(lEvent.getOldCursor());
         if(definition == null) return;
 
-        for(Consumer<ZeoliteInventoryDragEvent> listener : definition.getDragListeners()){
-            listener.accept(zEvent);
+        for(Consumer<LiInventoryDragEvent> listener : definition.getDragListeners()){
+            listener.accept(lEvent);
         }
     }
 
@@ -137,10 +137,10 @@ public final class ItemInteractionManager {
     }
 
     // NUMBER_KEY 点击被换入被点格的热键栏物品；非数字键点击返回 null
-    private ItemStack getHotbarButtonItem(ZeoliteInventoryClickEvent zEvent) {
-        int button = zEvent.getRawEvent().getHotbarButton();
+    private ItemStack getHotbarButtonItem(LiInventoryClickEvent lEvent) {
+        int button = lEvent.getRawEvent().getHotbarButton();
         if(button < 0) return null;
-        return zEvent.getRawEvent().getWhoClicked().getInventory().getItem(button);
+        return lEvent.getRawEvent().getWhoClicked().getInventory().getItem(button);
     }
 
     private ItemInteractionDefinition resolveDefinition(ItemStack item) {

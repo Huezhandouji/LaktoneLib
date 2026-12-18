@@ -4,13 +4,13 @@ import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.ItemStack;
 
-public final class ZeoliteInventoryClickEvent extends ZeoliteInventoryInteractionEvent {
+public final class LiInventoryClickEvent extends LiInventoryInteractionEvent {
 
     private final ItemStack currentItem;
     private final int rawSlot;
     private final int slot;
 
-    public ZeoliteInventoryClickEvent(InventoryClickEvent rawEvent) {
+    public LiInventoryClickEvent(InventoryClickEvent rawEvent) {
         super(rawEvent, rawEvent.getCursor());
         this.currentItem = rawEvent.getCurrentItem();
         this.rawSlot = rawEvent.getRawSlot();

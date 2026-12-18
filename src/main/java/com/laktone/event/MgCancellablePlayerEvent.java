@@ -6,12 +6,12 @@ import lombok.Setter;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.NonNull;
 
-public abstract class LakCancellablePlayerEvent extends LakPlayerEvent implements ICancellable {
+public abstract class MgCancellablePlayerEvent extends MgPlayerEvent implements ICancellable {
 
     @Getter @Setter
     private boolean cancelled;
 
-    public LakCancellablePlayerEvent(@NonNull Player rawPlayer, ManagedPlayer managedPlayer) {
+    public MgCancellablePlayerEvent(@NonNull Player rawPlayer, ManagedPlayer managedPlayer) {
         super(rawPlayer, managedPlayer);
         this.cancelled = false;
     }

@@ -1,8 +1,8 @@
 package com.zeolite.item.internal;
 
-import com.zeolite.internal.ZeoliteEventBus;
+import com.zeolite.internal.LiEventBus;
 import com.zeolite.item.ItemInteractionType;
-import com.zeolite.item.event.ZeoliteItemInteractionEvent;
+import com.zeolite.item.event.LiItemInteractionEvent;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
@@ -39,8 +39,8 @@ public class ItemInteractionListener implements Listener {
         UUID pid = event.getPlayer().getUniqueId();
         lastDropTick.put(pid, plugin.getServer().getCurrentTick());
 
-        ZeoliteItemInteractionEvent zEvent = ZeoliteEventBus.get().publish(new ZeoliteItemInteractionEvent(event));
-        if(zEvent.isCanceled()) {
+        LiItemInteractionEvent lEvent = LiEventBus.get().publish(new LiItemInteractionEvent(event));
+        if(lEvent.isCanceled()) {
             event.setCancelled(true);
         }
     }
@@ -85,9 +85,9 @@ public class ItemInteractionListener implements Listener {
     }
 
     private void publishInteraction(final PlayerInteractEvent event, final ItemInteractionType type, final EquipmentSlot hand) {
-        ZeoliteItemInteractionEvent zEvent = ZeoliteEventBus.get().publish(
-                new ZeoliteItemInteractionEvent(event, type, hand));
-        if(zEvent.isCanceled()) {
+        LiItemInteractionEvent lEvent = LiEventBus.get().publish(
+                new LiItemInteractionEvent(event, type, hand));
+        if(lEvent.isCanceled()) {
             event.setCancelled(true);
         }
     }
@@ -95,8 +95,8 @@ public class ItemInteractionListener implements Listener {
     // 背包外的 F 键换手（背包内的 F 走 SWAP_OFFHAND 点击，归 InventoryInteractionListener 管）
     @EventHandler
     public void onPlayerSwapHandItems(final PlayerSwapHandItemsEvent event) {
-        ZeoliteItemInteractionEvent zEvent = ZeoliteEventBus.get().publish(new ZeoliteItemInteractionEvent(event));
-        if(zEvent.isCanceled()) {
+        LiItemInteractionEvent lEvent = LiEventBus.get().publish(new LiItemInteractionEvent(event));
+        if(lEvent.isCanceled()) {
             event.setCancelled(true);
         }
     }

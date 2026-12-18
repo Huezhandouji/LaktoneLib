@@ -1,8 +1,8 @@
 package com.zeolite.item;
 
-import com.zeolite.item.event.ZeoliteInventoryClickEvent;
-import com.zeolite.item.event.ZeoliteInventoryDragEvent;
-import com.zeolite.item.event.ZeoliteItemInteractionEvent;
+import com.zeolite.item.event.LiInventoryClickEvent;
+import com.zeolite.item.event.LiInventoryDragEvent;
+import com.zeolite.item.event.LiItemInteractionEvent;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -14,13 +14,13 @@ public class ItemInteractionDefinition {
 
     private String id;
 
-    private final List<Consumer<ZeoliteItemInteractionEvent>> itemInteractionListeners;
-    private final List<Consumer<ZeoliteInventoryClickEvent>> clickListeners;
-    private final List<Consumer<ZeoliteInventoryDragEvent>> dragListeners;
+    private final List<Consumer<LiItemInteractionEvent>> itemInteractionListeners;
+    private final List<Consumer<LiInventoryClickEvent>> clickListeners;
+    private final List<Consumer<LiInventoryDragEvent>> dragListeners;
 
-    private ItemInteractionDefinition(String id, List<Consumer<ZeoliteItemInteractionEvent>> itemInteractionListeners,
-                                     List<Consumer<ZeoliteInventoryClickEvent>> clickHandlers,
-                                     List<Consumer<ZeoliteInventoryDragEvent>> dragHandlers) {
+    private ItemInteractionDefinition(String id, List<Consumer<LiItemInteractionEvent>> itemInteractionListeners,
+                                     List<Consumer<LiInventoryClickEvent>> clickHandlers,
+                                     List<Consumer<LiInventoryDragEvent>> dragHandlers) {
         this.id = id;
         this.itemInteractionListeners = itemInteractionListeners;
         this.clickListeners = clickHandlers;
@@ -33,9 +33,9 @@ public class ItemInteractionDefinition {
 
     public static final class Builder {
         private String id;
-        private List<Consumer<ZeoliteItemInteractionEvent>> itemInteractionListeners = new ArrayList<>();
-        private List<Consumer<ZeoliteInventoryClickEvent>> clickListeners = new ArrayList<>();
-        private List<Consumer<ZeoliteInventoryDragEvent>> dragListeners = new ArrayList<>();
+        private List<Consumer<LiItemInteractionEvent>> itemInteractionListeners = new ArrayList<>();
+        private List<Consumer<LiInventoryClickEvent>> clickListeners = new ArrayList<>();
+        private List<Consumer<LiInventoryDragEvent>> dragListeners = new ArrayList<>();
 
         // ===== 便捷方法的开关 =====
         private boolean isCanDrop = false;
@@ -66,17 +66,17 @@ public class ItemInteractionDefinition {
 
         // ===== 加监听器 =====
 
-        public Builder addItemInteractionListener(Consumer<ZeoliteItemInteractionEvent> itemInteractionListener) {
+        public Builder addItemInteractionListener(Consumer<LiItemInteractionEvent> itemInteractionListener) {
             this.itemInteractionListeners.add(itemInteractionListener);
             return this;
         }
 
-        public Builder addInventoryClickListener(Consumer<ZeoliteInventoryClickEvent> clickListener) {
+        public Builder addInventoryClickListener(Consumer<LiInventoryClickEvent> clickListener) {
             this.clickListeners.add(clickListener);
             return this;
         }
 
-        public Builder addInventoryDragListener(Consumer<ZeoliteInventoryDragEvent> dragListener) {
+        public Builder addInventoryDragListener(Consumer<LiInventoryDragEvent> dragListener) {
             this.dragListeners.add(dragListener);
             return this;
         }
@@ -100,60 +100,60 @@ public class ItemInteractionDefinition {
         return id;
     }
 
-    public List<Consumer<ZeoliteItemInteractionEvent>> getItemInteractionListeners() {
+    public List<Consumer<LiItemInteractionEvent>> getItemInteractionListeners() {
         return itemInteractionListeners;
     }
 
-    public List<Consumer<ZeoliteInventoryClickEvent>> getClickListeners() {
+    public List<Consumer<LiInventoryClickEvent>> getClickListeners() {
         return clickListeners;
     }
 
-    public List<Consumer<ZeoliteInventoryDragEvent>> getDragListeners() {
+    public List<Consumer<LiInventoryDragEvent>> getDragListeners() {
         return dragListeners;
     }
 
-    private static final class DropBlocker implements Consumer<ZeoliteItemInteractionEvent> {
+    private static final class DropBlocker implements Consumer<LiItemInteractionEvent> {
         @Override
-        public void accept(ZeoliteItemInteractionEvent zEvent) {
-            if(zEvent.getType() == ItemInteractionType.DROP){
-                zEvent.setCanceled(true);
+        public void accept(LiItemInteractionEvent lEvent) {
+            if(lEvent.getType() == ItemInteractionType.DROP){
+                lEvent.setCanceled(true);
             }
         }
     }
 
-    private static final class InventoryMoveBlocker implements Consumer<ZeoliteInventoryClickEvent> {
+    private static final class InventoryMoveBlocker implements Consumer<LiInventoryClickEvent> {
         @Override
-        public void accept(ZeoliteInventoryClickEvent zEvent) {
-            zEvent.setCanceled(true);
+        public void accept(LiInventoryClickEvent lEvent) {
+            lEvent.setCanceled(true);
         }
     }
 
     // 拦截背包内的丢弃：Q / Ctrl+Q 丢悬停格物品，WINDOW_BORDER_* 把光标物品丢到窗口外
-    private static final class InventoryDropBlocker implements Consumer<ZeoliteInventoryClickEvent> {
+    private static final class InventoryDropBlocker implements Consumer<LiInventoryClickEvent> {
         @Override
-        public void accept(ZeoliteInventoryClickEvent zEvent) {
-            ClickType click = zEvent.getRawEvent().getClick();
+        public void accept(LiInventoryClickEvent lEvent) {
+            ClickType click = lEvent.getRawEvent().getClick();
             if(click == ClickType.DROP || click == ClickType.CONTROL_DROP
                     || click == ClickType.WINDOW_BORDER_LEFT || click == ClickType.WINDOW_BORDER_RIGHT){
-                zEvent.setCanceled(true);
+                lEvent.setCanceled(true);
             }
         }
     }
 
     // 拦截拖拽移动（分发到本类即说明被拖物品带本定义的标记）
-    private static final class InventoryDragBlocker implements Consumer<ZeoliteInventoryDragEvent> {
+    private static final class InventoryDragBlocker implements Consumer<LiInventoryDragEvent> {
         @Override
-        public void accept(ZeoliteInventoryDragEvent zEvent) {
-            zEvent.setCanceled(true);
+        public void accept(LiInventoryDragEvent lEvent) {
+            lEvent.setCanceled(true);
         }
     }
 
     // 拦截背包外的 F 换手（分发到本类即说明参与换手的物品带本定义的标记）
-    private static final class SwapHandBlocker implements Consumer<ZeoliteItemInteractionEvent> {
+    private static final class SwapHandBlocker implements Consumer<LiItemInteractionEvent> {
         @Override
-        public void accept(ZeoliteItemInteractionEvent zEvent) {
-            if(zEvent.getType() == ItemInteractionType.SWAP_HAND){
-                zEvent.setCanceled(true);
+        public void accept(LiItemInteractionEvent lEvent) {
+            if(lEvent.getType() == ItemInteractionType.SWAP_HAND){
+                lEvent.setCanceled(true);
             }
         }
     }

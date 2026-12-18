@@ -1,9 +1,9 @@
 package com.zeolite.inventoryMenu;
 
-import com.zeolite.internal.ZeoliteEvent;
+import com.zeolite.internal.LiEvent;
 import com.zeolite.inventoryMenu.internal.MenuHolder;
-import com.zeolite.item.event.ZeoliteInventoryClickEvent;
-import com.zeolite.item.event.ZeoliteInventoryDragEvent;
+import com.zeolite.item.event.LiInventoryClickEvent;
+import com.zeolite.item.event.LiInventoryDragEvent;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
@@ -43,7 +43,7 @@ public abstract class InventoryMenu<M extends InventoryMenu<M>> {
     private final List<CharClickBinding> charClicks = new ArrayList<>();
     private final List<SlotClickBinding> slotClicks = new ArrayList<>();
     private final List<GlobalClickBinding> globalClicks = new ArrayList<>();
-    private final List<Consumer<ZeoliteInventoryDragEvent>> dragListeners = new ArrayList<>();
+    private final List<Consumer<LiInventoryDragEvent>> dragListeners = new ArrayList<>();
     private final List<Consumer<Inventory>> buildCallbacks = new ArrayList<>();
     private final List<Consumer<InventoryCloseEvent>> closeCallbacks = new ArrayList<>();
 
@@ -191,7 +191,7 @@ public abstract class InventoryMenu<M extends InventoryMenu<M>> {
     }
 
     /** 按字符设置静态物品并绑定点击回调（= set + onClick）。 */
-    public M set(char bind, ItemStack item, Consumer<ZeoliteInventoryClickEvent> clickListener) {
+    public M set(char bind, ItemStack item, Consumer<LiInventoryClickEvent> clickListener) {
         set(bind, item);
         onClick(bind, clickListener);
         return self();
@@ -223,7 +223,7 @@ public abstract class InventoryMenu<M extends InventoryMenu<M>> {
     }
 
     /** 按槽位设置静态物品并绑定点击回调。 */
-    public M set(int slot, ItemStack item, Consumer<ZeoliteInventoryClickEvent> clickListener) {
+    public M set(int slot, ItemStack item, Consumer<LiInventoryClickEvent> clickListener) {
         set(slot, item);
         onClick(slot, clickListener);
         return self();
@@ -232,7 +232,7 @@ public abstract class InventoryMenu<M extends InventoryMenu<M>> {
     // ===== 回调 =====
 
     /** 绑定字符点击：命中即自动取消，不处理拖拽；只匹配菜单本体槽位。 */
-    public M onClick(char bind, Consumer<ZeoliteInventoryClickEvent> listener) {
+    public M onClick(char bind, Consumer<LiInventoryClickEvent> listener) {
         checkBindChar(bind);
         checkListener(listener);
         charClicks.add(new CharClickBinding(bind, listener));
@@ -241,7 +241,7 @@ public abstract class InventoryMenu<M extends InventoryMenu<M>> {
     }
 
     /** 绑定 rawSlot 点击：命中即自动取消，不处理拖拽；rawSlot 覆盖整个视图（含玩家背包）。 */
-    public M onClick(int rawSlot, Consumer<ZeoliteInventoryClickEvent> listener) {
+    public M onClick(int rawSlot, Consumer<LiInventoryClickEvent> listener) {
         checkSlot(rawSlot);
         checkListener(listener);
         slotClicks.add(new SlotClickBinding(rawSlot, listener));
@@ -250,19 +250,19 @@ public abstract class InventoryMenu<M extends InventoryMenu<M>> {
     }
 
     /** 全局点击回调（= {@code onClick(true, listener)}）。 */
-    public M onClick(Consumer<ZeoliteInventoryClickEvent> listener) {
+    public M onClick(Consumer<LiInventoryClickEvent> listener) {
         return onClick(true, listener);
     }
 
     /** 全局点击回调：视图内所有点击都收到，在绑定式回调之后执行；lock 为 true 时自动取消。 */
-    public M onClick(boolean lock, Consumer<ZeoliteInventoryClickEvent> listener) {
+    public M onClick(boolean lock, Consumer<LiInventoryClickEvent> listener) {
         checkListener(listener);
         globalClicks.add(new GlobalClickBinding(lock, listener));
         return self();
     }
 
     /** 拖拽回调：视图内拖拽都收到，不自动取消，是否拦截由回调决定。 */
-    public M onDrag(Consumer<ZeoliteInventoryDragEvent> listener) {
+    public M onDrag(Consumer<LiInventoryDragEvent> listener) {
         checkListener(listener);
         dragListeners.add(listener);
         return self();
@@ -360,46 +360,46 @@ public abstract class InventoryMenu<M extends InventoryMenu<M>> {
     // ===== 事件路由：包内可见，仅供 InventoryMenuManager 调用 =====
 
     /** 点击分发，依次为过期视图兜底、handLocked 默认取消、字符绑定、槽位绑定、全局回调；后写覆盖先写。 */
-    void handleClick(ZeoliteInventoryClickEvent zEvent) {
-        if (rejectIfStale(zEvent.getInventory(), zEvent)) {
+    void handleClick(LiInventoryClickEvent lEvent) {
+        if (rejectIfStale(lEvent.getInventory(), lEvent)) {
             return;
         }
         // handLocked 先取消，回调可 setCanceled(false) 放行，回调的决定是最终决定
         if (handLocked) {
-            zEvent.setCanceled(true);
+            lEvent.setCanceled(true);
         }
-        char clicked = getSlot(zEvent.getRawSlot());
+        char clicked = getSlot(lEvent.getRawSlot());
         for (CharClickBinding binding : charClicks) {
             if (binding.bind() == clicked) {
-                zEvent.setCanceled(true);
-                binding.listener().accept(zEvent);
+                lEvent.setCanceled(true);
+                binding.listener().accept(lEvent);
             }
         }
         for (SlotClickBinding binding : slotClicks) {
-            if (binding.rawSlot() == zEvent.getRawSlot()) {
-                zEvent.setCanceled(true);
-                binding.listener().accept(zEvent);
+            if (binding.rawSlot() == lEvent.getRawSlot()) {
+                lEvent.setCanceled(true);
+                binding.listener().accept(lEvent);
             }
         }
         for (GlobalClickBinding binding : globalClicks) {
             if (binding.lock()) {
-                zEvent.setCanceled(true);
+                lEvent.setCanceled(true);
             }
-            binding.listener().accept(zEvent);
+            binding.listener().accept(lEvent);
         }
     }
 
     /** 拖拽分发：先做过期视图兜底；handLocked 时涉及菜单本体的拖拽默认取消，回调可覆盖。 */
-    void handleDrag(ZeoliteInventoryDragEvent zEvent) {
-        if (rejectIfStale(zEvent.getInventory(), zEvent)) {
+    void handleDrag(LiInventoryDragEvent lEvent) {
+        if (rejectIfStale(lEvent.getInventory(), lEvent)) {
             return;
         }
         // 纯玩家背包内的拖拽不动菜单物品，放行
-        if (handLocked && zEvent.affectsTopInventory()) {
-            zEvent.setCanceled(true);
+        if (handLocked && lEvent.affectsTopInventory()) {
+            lEvent.setCanceled(true);
         }
-        for (Consumer<ZeoliteInventoryDragEvent> listener : dragListeners) {
-            listener.accept(zEvent);
+        for (Consumer<LiInventoryDragEvent> listener : dragListeners) {
+            listener.accept(lEvent);
         }
     }
 
@@ -494,17 +494,17 @@ public abstract class InventoryMenu<M extends InventoryMenu<M>> {
 
     // 过期视图（渲染后配置改过而未刷新）上玩家看到的是旧界面，按新配置分发会触发错误的回调，
     // 所以取消本次操作并刷新，不触发回调
-    private boolean rejectIfStale(Inventory view, ZeoliteEvent zEvent) {
+    private boolean rejectIfStale(Inventory view, LiEvent lEvent) {
         MenuHolder holder = MenuHolder.holderOf(view);
         if (holder == null || holder.getMenu() != this || !holder.isStale(revision)) {
             return false;
         }
-        zEvent.setCanceled(true);
+        lEvent.setCanceled(true);
         boolean sizeMatches = view.getSize() == getSize();
         if (sizeMatches) {
             refreshView(holder);
         }
-        Bukkit.getLogger().warning("[ZeoliteLib:inventory_menu_manager] click/drag on stale view: config changed without refresh, "
+        Bukkit.getLogger().warning("[LaktoneLib:inventory_menu_manager] click/drag on stale view: config changed without refresh, "
             + (sizeMatches ? "view refreshed" : "size changed, reopen required") + " (title: " + titleText() + ")");
         return true;
     }
@@ -533,12 +533,12 @@ public abstract class InventoryMenu<M extends InventoryMenu<M>> {
     }
 
     // 回调绑定载体
-    private record CharClickBinding(char bind, Consumer<ZeoliteInventoryClickEvent> listener) {
+    private record CharClickBinding(char bind, Consumer<LiInventoryClickEvent> listener) {
     }
 
-    private record SlotClickBinding(int rawSlot, Consumer<ZeoliteInventoryClickEvent> listener) {
+    private record SlotClickBinding(int rawSlot, Consumer<LiInventoryClickEvent> listener) {
     }
 
-    private record GlobalClickBinding(boolean lock, Consumer<ZeoliteInventoryClickEvent> listener) {
+    private record GlobalClickBinding(boolean lock, Consumer<LiInventoryClickEvent> listener) {
     }
 }

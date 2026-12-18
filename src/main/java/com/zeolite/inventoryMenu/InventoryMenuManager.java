@@ -2,12 +2,12 @@ package com.zeolite.inventoryMenu;
 
 import com.zeolite.internal.LazyModuleHost;
 import com.zeolite.internal.ModuleBootstrap;
-import com.zeolite.internal.ZeoliteEventBus;
+import com.zeolite.internal.LiEventBus;
 import com.zeolite.inventoryMenu.internal.MenuHolder;
 import com.zeolite.inventoryMenu.internal.MenuListener;
 import com.zeolite.item.ItemInteractionManager;
-import com.zeolite.item.event.ZeoliteInventoryClickEvent;
-import com.zeolite.item.event.ZeoliteInventoryDragEvent;
+import com.zeolite.item.event.LiInventoryClickEvent;
+import com.zeolite.item.event.LiInventoryDragEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.ApiStatus;
@@ -36,26 +36,26 @@ public final class InventoryMenuManager {
         ItemInteractionManager.get();
         InventoryMenuManager instance = new InventoryMenuManager();
         plugin.getServer().getPluginManager().registerEvents(new MenuListener(), plugin);
-        ZeoliteEventBus.get().subscribe(ZeoliteInventoryClickEvent.class, instance::onInventoryClick);
-        ZeoliteEventBus.get().subscribe(ZeoliteInventoryDragEvent.class, instance::onInventoryDrag);
+        LiEventBus.get().subscribe(LiInventoryClickEvent.class, instance::onInventoryClick);
+        LiEventBus.get().subscribe(LiInventoryDragEvent.class, instance::onInventoryDrag);
         return instance;
     }
 
     // ===== 事件路由 =====
 
     /** 总线路由：顶部背包是菜单时交给菜单实例分发。 */
-    public void onInventoryClick(ZeoliteInventoryClickEvent zEvent) {
-        InventoryMenu<?> menu = MenuHolder.menuOf(zEvent.getInventory());
+    public void onInventoryClick(LiInventoryClickEvent lEvent) {
+        InventoryMenu<?> menu = MenuHolder.menuOf(lEvent.getInventory());
         if (menu != null) {
-            menu.handleClick(zEvent);
+            menu.handleClick(lEvent);
         }
     }
 
     /** 总线路由：顶部背包是菜单时交给菜单实例分发。 */
-    public void onInventoryDrag(ZeoliteInventoryDragEvent zEvent) {
-        InventoryMenu<?> menu = MenuHolder.menuOf(zEvent.getInventory());
+    public void onInventoryDrag(LiInventoryDragEvent lEvent) {
+        InventoryMenu<?> menu = MenuHolder.menuOf(lEvent.getInventory());
         if (menu != null) {
-            menu.handleDrag(zEvent);
+            menu.handleDrag(lEvent);
         }
     }
 

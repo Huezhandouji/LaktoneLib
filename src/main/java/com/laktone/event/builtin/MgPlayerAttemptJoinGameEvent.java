@@ -1,6 +1,6 @@
 package com.laktone.event.builtin;
 
-import com.laktone.event.LakCancellablePlayerEvent;
+import com.laktone.event.MgCancellablePlayerEvent;
 import com.laktone.game.module.bundled.PlayerManagerModule;
 import lombok.Getter;
 import org.bukkit.entity.Player;
@@ -12,13 +12,13 @@ import org.jetbrains.annotations.NotNull;
  * 通过后管理器创建托管实例并依次发布 Pre / Post 事件。
  * <p>发布本事件时托管实例尚未创建，managedPlayer 为 null。
  */
-public class LakPlayerAttemptJoinGameEvent extends LakCancellablePlayerEvent {
+public class MgPlayerAttemptJoinGameEvent extends MgCancellablePlayerEvent {
 
     // 发布该事件的管理器，多管理器并存时供监听器区分来源
     @Getter
     private final PlayerManagerModule source;
 
-    public LakPlayerAttemptJoinGameEvent(@NotNull PlayerManagerModule source, @NotNull Player rawPlayer) {
+    public MgPlayerAttemptJoinGameEvent(@NotNull PlayerManagerModule source, @NotNull Player rawPlayer) {
         super(rawPlayer, null);
         this.source = source;
     }

@@ -3,7 +3,7 @@ package com.laktone.event;
 import lombok.Getter;
 import lombok.Setter;
 
-public abstract class CancellableLakEvent extends LakEvent implements ICancellable {
+public abstract class CancellableMgEvent extends LaktoneMiniGameEvent implements ICancellable {
 
     @Getter @Setter
     private boolean cancelled = false;

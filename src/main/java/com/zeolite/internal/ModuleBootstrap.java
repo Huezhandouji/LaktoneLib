@@ -8,9 +8,9 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
- * 库级骨架件：持有 ZeoliteLib 插件实例与就绪状态。
+ * 库级骨架件：持有 LaktoneLib 插件实例与就绪状态。
  * <p>只管实例与状态，不管模块；模块的懒初始化由 {@link LazyModuleHost} 承担。
- * <p>{@code ZeoliteLibPlugin.onEnable} 调用 {@link #install}，{@code onDisable} 调用 {@link #clear()}。
+ * <p>{@code LaktonePlugin.onEnable} 调用 {@link #install}，{@code onDisable} 调用 {@link #clear()}。
  * 清除后各模块的 {@code get()} 立即失效，模块经 {@link #onClose} 登记的钩子在此时执行。
  * <p>内部骨架件，不对外承诺兼容。
  */
@@ -31,7 +31,7 @@ public final class ModuleBootstrap {
     }
 
     /**
-     * 登记 ZeoliteLib 插件实例，仅 {@code onEnable} 调用。除登记外不做任何事（不注册监听器、不触碰任何模块），
+     * 登记 LaktoneLib 插件实例，仅 {@code onEnable} 调用。除登记外不做任何事（不注册监听器、不触碰任何模块），
      * 每次登记使代次号递增，已缓存的模块实例在下次 {@code get()} 时重新初始化。
      */
     public static void install(final JavaPlugin plugin) {
@@ -40,7 +40,7 @@ public final class ModuleBootstrap {
         }
         if (ModuleBootstrap.plugin != null) {
             throw new IllegalStateException(
-                "ZeoliteLib module bootstrap is already installed (double install without clear)");
+                "LaktoneLib module bootstrap is already installed (double install without clear)");
         }
         ModuleBootstrap.plugin = plugin;
         generation++;
@@ -58,7 +58,7 @@ public final class ModuleBootstrap {
                 closeHooks.get(i).run();
             } catch (final Throwable t) {
                 // 一个钩子出错不得阻断其余钩子与清除
-                Bukkit.getLogger().log(Level.SEVERE, "[ZeoliteLib] module close hook failed", t);
+                Bukkit.getLogger().log(Level.SEVERE, "[LaktoneLib] module close hook failed", t);
             }
         }
         closeHooks.clear();
@@ -86,7 +86,7 @@ public final class ModuleBootstrap {
     public static JavaPlugin plugin() {
         final JavaPlugin current = plugin;
         if (current == null) {
-            throw new IllegalStateException("ZeoliteLib is not enabled");
+            throw new IllegalStateException("LaktoneLib is not enabled");
         }
         return current;
     }

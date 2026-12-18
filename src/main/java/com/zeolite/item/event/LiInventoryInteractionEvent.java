@@ -1,6 +1,6 @@
 package com.zeolite.item.event;
 
-import com.zeolite.internal.ZeoliteEvent;
+import com.zeolite.internal.LiEvent;
 import org.bukkit.entity.HumanEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryInteractEvent;
@@ -8,7 +8,7 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryView;
 import org.bukkit.inventory.ItemStack;
 
-public abstract class ZeoliteInventoryInteractionEvent extends ZeoliteEvent {
+public abstract class LiInventoryInteractionEvent extends LiEvent {
 
     private final InventoryInteractEvent rawEvent;
     private final HumanEntity clicker;
@@ -16,7 +16,7 @@ public abstract class ZeoliteInventoryInteractionEvent extends ZeoliteEvent {
     private final Inventory inventory;
     private final InventoryView inventoryView;
 
-    protected ZeoliteInventoryInteractionEvent(InventoryInteractEvent rawEvent, ItemStack cursorItem) {
+    protected LiInventoryInteractionEvent(InventoryInteractEvent rawEvent, ItemStack cursorItem) {
         this.rawEvent = rawEvent;
         this.clicker = rawEvent.getWhoClicked();
         this.cursorItem = cursorItem;

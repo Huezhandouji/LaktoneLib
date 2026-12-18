@@ -18,7 +18,7 @@ import java.util.stream.Stream;
  * 竞技场模块的探针。设置环境变量 PROBE_SCENARIO 后随服务器启动自动跑一遍场景，跑完关服，结果看日志里的 [probe] 行。
  * <p>场景：{@code all} = S1 到 S5；{@code s5} = 只跑 S5（拷贝进行中禁用库）。不设置时不做任何事。
  */
-public final class ZeoliteArenaProbe extends JavaPlugin {
+public final class LakArenaProbe extends JavaPlugin {
 
     private static final String PREFIX = "zeolite_arena_";
     private static final Path FAT_TEMPLATE = Path.of("probe-fat-template");
@@ -94,14 +94,14 @@ public final class ZeoliteArenaProbe extends JavaPlugin {
     private void s4() {
         service.createArenaAsync(Path.of("world")).whenComplete((handle, error) -> {
             log("S4 created error=" + error);
-            final Plugin zeolite = getServer().getPluginManager().getPlugin("LaktoneLib");
-            getServer().getPluginManager().disablePlugin(zeolite);
+            final Plugin laktone = getServer().getPluginManager().getPlugin("LaktoneLib");
+            getServer().getPluginManager().disablePlugin(laktone);
             log("S4 after-disable valid=" + handle.isValid()
                 + " stillLoaded=" + (getServer().getWorld(handle.getWorld().getName()) != null)
                 + " service=" + arenaService());
             handle.destroyArenaAsync(null).whenComplete((v, e) -> {
                 log("S4 destroy-after-disable thread=" + thread() + " error=" + e);
-                getServer().getPluginManager().enablePlugin(zeolite);
+                getServer().getPluginManager().enablePlugin(laktone);
                 service = arenaService();
                 log("S4 re-enabled service=" + service);
                 getServer().getScheduler().runTaskAsynchronously(this, () -> {
@@ -130,14 +130,14 @@ public final class ZeoliteArenaProbe extends JavaPlugin {
         final CompletableFuture<ArenaHandle> future = service.createArenaAsync(FAT_TEMPLATE);
         future.whenComplete((handle, error) -> log("S5 future thread=" + thread() + " error=" + error));
         log("S5 create issued");
-        final Plugin zeolite = getServer().getPluginManager().getPlugin("LaktoneLib");
+        final Plugin laktone = getServer().getPluginManager().getPlugin("LaktoneLib");
         later(12L, () -> {
             log("S5 before-disable done=" + future.isDone() + " arenaDirs=" + arenaDirs());
-            getServer().getPluginManager().disablePlugin(zeolite);
+            getServer().getPluginManager().disablePlugin(laktone);
         });
         later(212L, () -> {
             log("S5 after-disable arenaDirs=" + arenaDirs());
-            getServer().getPluginManager().enablePlugin(zeolite);
+            getServer().getPluginManager().enablePlugin(laktone);
             service = arenaService();
             service.createArenaAsync(FAT_TEMPLATE).whenComplete((handle, error) -> {
                 log("S5 recreate-after-enable thread=" + thread() + " error=" + error);

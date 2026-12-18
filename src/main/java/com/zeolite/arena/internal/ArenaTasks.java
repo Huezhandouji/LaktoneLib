@@ -18,7 +18,7 @@ import java.util.function.Consumer;
 @ApiStatus.Internal
 final class ArenaTasks {
 
-    static final String DISABLED_MESSAGE = "ZeoliteLib arena module is disabled";
+    static final String DISABLED_MESSAGE = "LaktoneLib arena module is disabled";
 
     private static final Set<CompletableFuture<?>> IN_FLIGHT = ConcurrentHashMap.newKeySet();
 
@@ -43,7 +43,7 @@ final class ArenaTasks {
     static <T> void onMainThread(final Plugin plugin, final CompletableFuture<T> result,
                                  final Consumer<CompletableFuture<T>> step) {
         if (!ModuleBootstrap.isReady()) {
-            result.completeExceptionally(new IllegalStateException("ZeoliteLib is not enabled"));
+            result.completeExceptionally(new IllegalStateException("LaktoneLib is not enabled"));
             return;
         }
         try {

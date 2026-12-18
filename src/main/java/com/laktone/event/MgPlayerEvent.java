@@ -6,7 +6,7 @@ import org.bukkit.entity.Player;
 import org.jetbrains.annotations.Nullable;
 
 
-public abstract class LakPlayerEvent extends LakEvent {
+public abstract class MgPlayerEvent extends LaktoneMiniGameEvent {
 
     @Nullable @Getter
     private final Player rawPlayer;
@@ -14,7 +14,7 @@ public abstract class LakPlayerEvent extends LakEvent {
     @Getter
     private final ManagedPlayer managedPlayer;
 
-    public LakPlayerEvent(@Nullable Player rawPlayer, ManagedPlayer managedPlayer) {
+    public MgPlayerEvent(@Nullable Player rawPlayer, ManagedPlayer managedPlayer) {
         this.rawPlayer = rawPlayer;
         this.managedPlayer = managedPlayer;
     }

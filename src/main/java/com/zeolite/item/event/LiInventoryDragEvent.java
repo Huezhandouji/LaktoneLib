@@ -6,7 +6,7 @@ import org.bukkit.inventory.ItemStack;
 import java.util.Map;
 import java.util.Set;
 
-public final class ZeoliteInventoryDragEvent extends ZeoliteInventoryInteractionEvent {
+public final class LiInventoryDragEvent extends LiInventoryInteractionEvent {
 
     // 拖拽开始前光标持有的物品；父类的 cursorItem 是 getCursor()，即拖拽结束后的结果光标
     private final ItemStack oldCursor;
@@ -15,7 +15,7 @@ public final class ZeoliteInventoryDragEvent extends ZeoliteInventoryInteraction
     // 本次拖拽覆盖的全部 rawSlot
     private final Set<Integer> rawSlots;
 
-    public ZeoliteInventoryDragEvent(InventoryDragEvent rawEvent) {
+    public LiInventoryDragEvent(InventoryDragEvent rawEvent) {
         super(rawEvent, rawEvent.getCursor());
         this.oldCursor = rawEvent.getOldCursor();
         this.newItems = rawEvent.getNewItems();

@@ -18,13 +18,13 @@ import java.util.*;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * 对 ZeoliteLib 竞技场服务的封装模块，用以在小游戏中安全创建临时世界
+ * 对 LaktoneLib 竞技场服务的封装模块，用以在小游戏中安全创建临时世界
  * <p>竞技场世界将在本模块被卸载时全部销毁，未完成的竞技场创建将在这时被取消。
  * <p>对于一个小游戏逻辑复用在多个地图世界的情况下推荐使用这个模块，外部通过注册同id的不同地图路径让内部统一处理。
  * <p>以同一id再次获取时，名册中已销毁（或创建已被取消）的竞技场会被重新创建。
  * <p>调用方也可以用 removeArena 主动把某个id移出名册，例如创建失败后重试。
  */
-public class HydroArenaBridgeModule extends GameModule {
+public class ArenaBridgeModule extends GameModule {
 
     private Plugin plugin;
 
@@ -36,7 +36,7 @@ public class HydroArenaBridgeModule extends GameModule {
     @Getter @Setter
     private Location fallbackLocation;
 
-    public HydroArenaBridgeModule(@NotNull ArenaService arenaService) {
+    public ArenaBridgeModule(@NotNull ArenaService arenaService) {
         this.arenaService = Objects.requireNonNull(arenaService);
         this.arenas = new HashMap<>();
         this.registeredWorldPaths = new HashMap<>();
@@ -61,7 +61,7 @@ public class HydroArenaBridgeModule extends GameModule {
      */
     @Nullable
     public CompletableFuture<ArenaHandle> getArenaAsync(@NotNull String worldId) {
-        if (!isEnabled()) throw new IllegalStateException("HydroArenaBridgeModule is disabled");
+        if (!isEnabled()) throw new IllegalStateException("ArenaBridgeModule is disabled");
         Objects.requireNonNull(worldId);
         val path = registeredWorldPaths.get(worldId);
         if (path == null) return null;

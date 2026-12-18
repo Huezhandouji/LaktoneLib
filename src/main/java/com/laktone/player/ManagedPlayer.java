@@ -1,7 +1,7 @@
 package com.laktone.player;
 
 import com.laktone.util.ConsumerQueue;
-import com.laktone.event.LakPlayerEvent;
+import com.laktone.event.MgPlayerEvent;
 import com.laktone.game.IMiniGame;
 import com.laktone.game.module.bundled.PlayerManagerModule;
 import lombok.Getter;
@@ -22,7 +22,7 @@ import java.util.function.Consumer;
  * 被玩家管理器托管的玩家。提供一系列实用的操作，如等到玩家在线时执行操作。
  * <p>实例由所属管理器在加入流程中创建，移出名册时终结（{@link #discard()}），生命周期仅限一局游戏。
  * <p>可以继承本类承载每玩家状态与类型化 API
- * <p>依赖 {@link com.laktone.event.builtin.LakPlayerJoinEvent} 到达事件总线
+ * <p>依赖 {@link com.laktone.event.builtin.MgPlayerJoinEvent} 到达事件总线
  */
 public class ManagedPlayer {
 
@@ -41,10 +41,10 @@ public class ManagedPlayer {
     private final ConsumerQueue<Player> pendingOperations = new ConsumerQueue<>();
 
     // 本玩家事件的持久订阅：每个路由到本实例的事件都执行，直至注销或实例终结
-    private final List<Consumer<LakPlayerEvent>> eventConsumers = new ArrayList<>();
+    private final List<Consumer<MgPlayerEvent>> eventConsumers = new ArrayList<>();
 
     // 本玩家事件的一次性订阅：下个事件触发后自移除
-    private final List<Consumer<LakPlayerEvent>> onceConsumers = new ArrayList<>();
+    private final List<Consumer<MgPlayerEvent>> onceConsumers = new ArrayList<>();
 
     // 实例是否已被管理器终结
     private boolean discarded;
@@ -123,7 +123,7 @@ public class ManagedPlayer {
      * <p>派发中注册的自下个事件起生效；实例终结时全部订阅随之清空。跨玩家的订阅见
      * {@link PlayerManagerModule#registerLakPlayerEventHandler}。
      */
-    public void runOnEvent(@NotNull Consumer<LakPlayerEvent> consumer) {
+    public void runOnEvent(@NotNull Consumer<MgPlayerEvent> consumer) {
         requireNotDiscarded();
         Objects.requireNonNull(consumer, "consumer");
         // 重复登记同一 consumer 为空操作
@@ -136,7 +136,7 @@ public class ManagedPlayer {
      * 注销 {@link #runOnEvent(Consumer)} 登记的订阅：未登记时为空操作。
      * <p>一次性订阅（{@link #runOnceOnLakPlayerEvent(Consumer)}）不支持注销，触发一次后自行移除。
      */
-    public void unregisterOnEvent(@NotNull Consumer<LakPlayerEvent> consumer) {
+    public void unregisterOnEvent(@NotNull Consumer<MgPlayerEvent> consumer) {
         requireNotDiscarded();
         Objects.requireNonNull(consumer, "consumer");
         eventConsumers.remove(consumer);
@@ -146,7 +146,7 @@ public class ManagedPlayer {
      * 订阅本玩家的下个事件。触发一次后自行移除，不支持注销。
      * <p>重复登记同一 consumer 为空操作。常用于"等到某个事件发生再做某事"的一次性挂起逻辑。
      */
-    public void runOnceOnLakPlayerEvent(@NotNull Consumer<LakPlayerEvent> consumer) {
+    public void runOnceOnLakPlayerEvent(@NotNull Consumer<MgPlayerEvent> consumer) {
         requireNotDiscarded();
         Objects.requireNonNull(consumer, "consumer");
         // 重复登记同一 consumer 为空操作
@@ -184,7 +184,7 @@ public class ManagedPlayer {
      * <p>派发走快照遍历，派发中注册/注销的自下个事件起生效。
      */
     @ApiStatus.Internal
-    public final void dispatchEvent(@NotNull LakPlayerEvent event) {
+    public final void dispatchEvent(@NotNull MgPlayerEvent event) {
         RuntimeException failure = null;
         for (val consumer : List.copyOf(eventConsumers)) {
             try {

@@ -1,6 +1,6 @@
 package com.zeolite.item.event;
 
-import com.zeolite.internal.ZeoliteEvent;
+import com.zeolite.internal.LiEvent;
 import com.zeolite.item.ItemInteractionType;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
@@ -12,7 +12,7 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 
 
-public final class ZeoliteItemInteractionEvent extends ZeoliteEvent {
+public final class LiItemInteractionEvent extends LiEvent {
 
     private final Player player;
 
@@ -28,7 +28,7 @@ public final class ZeoliteItemInteractionEvent extends ZeoliteEvent {
     // 注意 PlayerSwapHandItemsEvent 的同名方法返回的是交换后的物品，本类统一取交换前视角
     private final ItemStack offHandItem;
 
-    public ZeoliteItemInteractionEvent(PlayerInteractEvent rawEvent, ItemInteractionType type, EquipmentSlot hand) {
+    public LiItemInteractionEvent(PlayerInteractEvent rawEvent, ItemInteractionType type, EquipmentSlot hand) {
         this.rawEvent = rawEvent;
         this.player = rawEvent.getPlayer();
         this.item = rawEvent.getItem();
@@ -38,7 +38,7 @@ public final class ZeoliteItemInteractionEvent extends ZeoliteEvent {
         this.offHandItem = null;
     }
 
-    public ZeoliteItemInteractionEvent(PlayerDropItemEvent rawEvent) {
+    public LiItemInteractionEvent(PlayerDropItemEvent rawEvent) {
         this.rawEvent = rawEvent;
         this.player = rawEvent.getPlayer();
         this.item = rawEvent.getItemDrop().getItemStack();
@@ -48,7 +48,7 @@ public final class ZeoliteItemInteractionEvent extends ZeoliteEvent {
         this.offHandItem = null;
     }
 
-    public ZeoliteItemInteractionEvent(PlayerSwapHandItemsEvent rawEvent) {
+    public LiItemInteractionEvent(PlayerSwapHandItemsEvent rawEvent) {
         this.rawEvent = rawEvent;
         this.player = rawEvent.getPlayer();
         // Bukkit 的两个 getter 返回交换后的物品：交换前主手 = getOffHandItem()，交换前副手 = getMainHandItem()

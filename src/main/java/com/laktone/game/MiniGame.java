@@ -1,6 +1,6 @@
 package com.laktone.game;
 
-import com.laktone.event.builtin.StageFlowEvent;
+import com.laktone.event.builtin.MgStageFlowEvent;
 import com.laktone.game.stage.IGameStageManager;
 import com.laktone.game.stage.GameStageManager;
 import com.laktone.game.stage.IStageRunner;
@@ -57,7 +57,7 @@ public abstract class MiniGame implements IMiniGame {
     protected abstract Map<Integer, ? extends IStageRunner> buildGameStages();
 
     /**
-     * 构建内置玩家管理器，默认是 LakPlayerManagerModule；要用自定义子类时覆写这个钩子。
+     * 构建内置玩家管理器，默认是 PlayerManagerModule；要用自定义子类时覆写这个钩子。
      */
     protected PlayerManagerModule buildPlayerManagerModule() {
         return new PlayerManagerModule();
@@ -190,7 +190,7 @@ public abstract class MiniGame implements IMiniGame {
 
             // 向内置事件总线发布stage流转事件
             stageManager.setOnStageFlow((game, from, to) -> {
-                val event = new StageFlowEvent(from, to);
+                val event = new MgStageFlowEvent(from, to);
                 eventBus.publishEvent(event);
                 if (event.getOriginalNextStageIndex() != event.getNextStageIndex()) {
                     stageManager.setStageIndex(event.getNextStageIndex());
@@ -200,7 +200,7 @@ public abstract class MiniGame implements IMiniGame {
             // 安装内置玩家管理器（默认实现，玩法可覆写 buildPlayerManagerModule 换成自定义子类）
             moduleManager.installBuiltinModule(buildPlayerManagerModule());
 
-            // 安装内置 Bukkit 事件转发模块：把常见 Bukkit 事件包装成 Lak 事件发布到游戏的事件总线
+            // 安装内置 Bukkit 事件转发模块：把常见 Bukkit 事件包装成 Mg 事件发布到游戏的事件总线
             moduleManager.installBuiltinModule(new BukkitEventForwarderModule());
 
             onInitialize();

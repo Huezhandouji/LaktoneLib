@@ -1,6 +1,6 @@
 package com.laktone.event.builtin;
 
-import com.laktone.event.LakBukkitForwardedCancellableEvent;
+import com.laktone.event.MgBukkitForwardedCancellableEvent;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.event.block.BlockBreakEvent;
@@ -8,9 +8,9 @@ import org.bukkit.event.block.BlockBreakEvent;
 /**
  * 方块被玩家破坏，对应 Bukkit 的 BlockBreakEvent。可取消。
  */
-public class LakBlockBreakEvent extends LakBukkitForwardedCancellableEvent<BlockBreakEvent> {
+public class MgBlockBreakEvent extends MgBukkitForwardedCancellableEvent<BlockBreakEvent> {
 
-    public LakBlockBreakEvent(BlockBreakEvent rawEvent) {
+    public MgBlockBreakEvent(BlockBreakEvent rawEvent) {
         super(rawEvent);
     }
 

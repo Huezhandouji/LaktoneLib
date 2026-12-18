@@ -1,10 +1,10 @@
 package com.laktone.event.builtin;
 
-import com.laktone.event.LakEvent;
+import com.laktone.event.LaktoneMiniGameEvent;
 import lombok.Getter;
 import lombok.Setter;
 
-public class StageFlowEvent extends LakEvent {
+public class MgStageFlowEvent extends LaktoneMiniGameEvent {
 
     @Getter
     private final int oldStageIndex;
@@ -15,7 +15,7 @@ public class StageFlowEvent extends LakEvent {
     @Getter @Setter
     private int nextStageIndex;
 
-    public StageFlowEvent(int oldStageIndex, int originalNextStageIndex) {
+    public MgStageFlowEvent(int oldStageIndex, int originalNextStageIndex) {
         this.oldStageIndex = oldStageIndex;
         this.originalNextStageIndex = originalNextStageIndex;
         this.nextStageIndex = originalNextStageIndex;

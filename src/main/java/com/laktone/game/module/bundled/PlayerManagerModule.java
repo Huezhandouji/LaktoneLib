@@ -1,11 +1,11 @@
 package com.laktone.game.module.bundled;
 
-import com.laktone.event.LakPlayerEvent;
-import com.laktone.event.builtin.LakPlayerAttemptJoinGameEvent;
-import com.laktone.event.builtin.LakPlayerJoinEvent;
-import com.laktone.event.builtin.LakPlayerLeaveGameEvent;
-import com.laktone.event.builtin.LakPlayerPostJoinGameEvent;
-import com.laktone.event.builtin.LakPlayerPreJoinGameEvent;
+import com.laktone.event.MgPlayerEvent;
+import com.laktone.event.builtin.MgPlayerAttemptJoinGameEvent;
+import com.laktone.event.builtin.MgPlayerJoinEvent;
+import com.laktone.event.builtin.MgPlayerLeaveGameEvent;
+import com.laktone.event.builtin.MgPlayerPostJoinGameEvent;
+import com.laktone.event.builtin.MgPlayerPreJoinGameEvent;
 import com.laktone.game.IMiniGame;
 import com.laktone.game.module.GameModule;
 import com.laktone.player.ManagedPlayer;
@@ -28,7 +28,7 @@ import java.util.function.Consumer;
  * 玩家管理器模块：托管玩家的名册、加入/退出流程与玩家事件路由。
  * <p>加入（joinPlayer）：发布可取消的 Attempt 事件，通过后创建托管实例，依次发布 Pre（已建未入册）与 Post（已入册）事件。
  * 退出（leavePlayer）：发布不可取消的 Leave 事件（触发时仍在名册），事件返回后移出并终结实例。
- * <p>事件路由：启用时向游戏的事件总线登记自身作唯一桥接，路由名册内玩家的全部 LakPlayerEvent
+ * <p>事件路由：启用时向游戏的事件总线登记自身作唯一桥接，路由名册内玩家的全部 MgPlayerEvent
  * 与本管理器发出的 Attempt/Pre 事件。名册外玩家的事件不路由。
  * <p>禁用时静默清名册：逐个终结托管实例，不发 Leave 事件（内置总线通常已先一步停用，发了也会被丢弃）。
  * 要做逐玩家业务清理可覆写 onDisable，在 super 之前遍历名册。
@@ -46,7 +46,7 @@ public class PlayerManagerModule extends GameModule {
     private final Map<UUID, ManagedPlayer> roster = new LinkedHashMap<>();
 
     // 管理器级订阅：(事件类型 → consumer 列表)，登记不受启停影响，顺序即注册顺序
-    private final Map<Class<? extends LakPlayerEvent>, List<Consumer<? extends LakPlayerEvent>>> handlers = new LinkedHashMap<>();
+    private final Map<Class<? extends MgPlayerEvent>, List<Consumer<? extends MgPlayerEvent>>> handlers = new LinkedHashMap<>();
 
     // ===== 加入 / 退出 =====
 
@@ -59,7 +59,7 @@ public class PlayerManagerModule extends GameModule {
         Objects.requireNonNull(rawPlayer, "rawPlayer");
         if (findPlayer(rawPlayer) != null) return false;
 
-        val attempt = new LakPlayerAttemptJoinGameEvent(this, rawPlayer);
+        val attempt = new MgPlayerAttemptJoinGameEvent(this, rawPlayer);
         eventBus.publishEvent(attempt);
         if (attempt.isCancelled()) return false;
 
@@ -71,9 +71,9 @@ public class PlayerManagerModule extends GameModule {
             throw new IllegalStateException("created player does not belong to this manager: " + rawPlayer.getUniqueId());
         }
 
-        eventBus.publishEvent(new LakPlayerPreJoinGameEvent(this, rawPlayer, player));
+        eventBus.publishEvent(new MgPlayerPreJoinGameEvent(this, rawPlayer, player));
         roster.put(player.getUniqueId(), player);
-        eventBus.publishEvent(new LakPlayerPostJoinGameEvent(this, rawPlayer, player));
+        eventBus.publishEvent(new MgPlayerPostJoinGameEvent(this, rawPlayer, player));
         return true;
     }
 
@@ -88,7 +88,7 @@ public class PlayerManagerModule extends GameModule {
         // 名册非空即模块在启用中；守卫防御将来清册时序变化
         requireEnabled();
 
-        eventBus.publishEvent(new LakPlayerLeaveGameEvent(this, player.getRawPlayer(), player));
+        eventBus.publishEvent(new MgPlayerLeaveGameEvent(this, player.getRawPlayer(), player));
         roster.remove(player.getUniqueId());
         player.discard();
         return true;
@@ -136,7 +136,7 @@ public class PlayerManagerModule extends GameModule {
      * 本管理器发出的加入流程事件（Attempt/Pre）同样派发。
      * <p>任何时间可调用，不受模块启停影响；重复登记同一 (类型, consumer) 为空操作。
      */
-    public <E extends LakPlayerEvent> void registerLakPlayerEventHandler(@NotNull Class<E> eventType, @NotNull Consumer<E> handler) {
+    public <E extends MgPlayerEvent> void registerLakPlayerEventHandler(@NotNull Class<E> eventType, @NotNull Consumer<E> handler) {
         Objects.requireNonNull(eventType, "eventType");
         Objects.requireNonNull(handler, "handler");
         // 成对去重：同一 (类型, consumer) 重复登记为空操作
@@ -147,7 +147,7 @@ public class PlayerManagerModule extends GameModule {
     /**
      * 注销 {@link #registerLakPlayerEventHandler} 登记的订阅：未登记时为空操作。
      */
-    public <E extends LakPlayerEvent> void unregisterLakPlayerEventHandler(@NotNull Class<E> eventType, @NotNull Consumer<E> handler) {
+    public <E extends MgPlayerEvent> void unregisterLakPlayerEventHandler(@NotNull Class<E> eventType, @NotNull Consumer<E> handler) {
         Objects.requireNonNull(eventType, "eventType");
         Objects.requireNonNull(handler, "handler");
         handlersOf(eventType).remove(handler);
@@ -156,18 +156,18 @@ public class PlayerManagerModule extends GameModule {
     // ===== 桥接与路由 =====
 
     /**
-     * 事件总线桥接：订阅一切 LakPlayerEvent 并路由，业务代码不应直接调用。
+     * 事件总线桥接：订阅一切 MgPlayerEvent 并路由，业务代码不应直接调用。
      * <p>路由顺序：玩家重新进服时先冲刷离线排队操作（先恢复状态再通知反应），再派发实例订阅，
      * 最后派发管理器级订阅。
      */
     @ApiStatus.Internal
     @Subscribe
-    public void onBusPlayerEvent(@NotNull LakPlayerEvent event) {
+    public void onBusPlayerEvent(@NotNull MgPlayerEvent event) {
         val rawPlayer = event.getRawPlayer();
         val managed = rawPlayer == null ? null : findPlayer(rawPlayer);
 
         // 玩家重新进服：先冲刷离线期间排队的操作，再派发订阅
-        if (managed != null && event instanceof LakPlayerJoinEvent) {
+        if (managed != null && event instanceof MgPlayerJoinEvent) {
             managed.flushPendingOperations();
         }
 
@@ -191,14 +191,14 @@ public class PlayerManagerModule extends GameModule {
     }
 
     // 本管理器发出的加入流程事件（Attempt/Pre）：玩家未入册，靠事件上的 source 判别归属
-    private boolean isOwnJoinFlowEvent(@NotNull LakPlayerEvent event) {
-        if (event instanceof LakPlayerAttemptJoinGameEvent attempt) return attempt.getSource() == this;
-        if (event instanceof LakPlayerPreJoinGameEvent pre) return pre.getSource() == this;
+    private boolean isOwnJoinFlowEvent(@NotNull MgPlayerEvent event) {
+        if (event instanceof MgPlayerAttemptJoinGameEvent attempt) return attempt.getSource() == this;
+        if (event instanceof MgPlayerPreJoinGameEvent pre) return pre.getSource() == this;
         return false;
     }
 
     // 管理器级订阅派发：快照遍历（派发中注册/注销的自下个事件起生效），类型按 isInstance 匹配
-    private void dispatchToHandlers(@NotNull LakPlayerEvent event) {
+    private void dispatchToHandlers(@NotNull MgPlayerEvent event) {
         RuntimeException failure = null;
         for (val entry : List.copyOf(handlers.entrySet())) {
             for (val handler : List.copyOf(entry.getValue())) {
@@ -214,7 +214,7 @@ public class PlayerManagerModule extends GameModule {
 
     // (类型, consumer) 成对登记，isInstance 已保证 cast 安全
     @SuppressWarnings("unchecked")
-    private static <E extends LakPlayerEvent> void acceptHandler(@NotNull Class<E> eventType, @NotNull Consumer<? extends LakPlayerEvent> handler, @NotNull LakPlayerEvent event) {
+    private static <E extends MgPlayerEvent> void acceptHandler(@NotNull Class<E> eventType, @NotNull Consumer<? extends MgPlayerEvent> handler, @NotNull MgPlayerEvent event) {
         if (eventType.isInstance(event)) {
             ((Consumer<E>) handler).accept(eventType.cast(event));
         }
@@ -229,7 +229,7 @@ public class PlayerManagerModule extends GameModule {
         // 总线是游戏的内置模块，正常装配下不会缺失；缺失即装配错误，fail-fast
         val bus = game.getModuleManager().getModuleFirst(EventBusModule.class);
         if (bus == null) {
-            throw new IllegalStateException("EventBusModule is not installed; LakPlayerManagerModule requires an event bus");
+            throw new IllegalStateException("EventBusModule is not installed; PlayerManagerModule requires an event bus");
         }
         this.eventBus = bus;
         bus.registerListener(this);
@@ -281,7 +281,7 @@ public class PlayerManagerModule extends GameModule {
 
     // 按类型取登记列表，不存在则新建，顺序即注册顺序
     @SuppressWarnings("unchecked")
-    private <E extends LakPlayerEvent> List<Consumer<E>> handlersOf(@NotNull Class<E> eventType) {
+    private <E extends MgPlayerEvent> List<Consumer<E>> handlersOf(@NotNull Class<E> eventType) {
         return (List<Consumer<E>>) (List<?>) handlers.computeIfAbsent(eventType, ig -> new ArrayList<>());
     }
 

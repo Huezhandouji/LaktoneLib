@@ -37,7 +37,7 @@ public final class LazyModuleHost<T> {
     /**
      * 创建懒初始化宿主。只构造，不执行 initializer。
      *
-     * @param moduleName 模块名，用于日志前缀 {@code [ZeoliteLib:<module>]} 与异常信息
+     * @param moduleName 模块名，用于日志前缀 {@code [LaktoneLib:<module>]} 与异常信息
      * @param initializer 首次 {@link #get()} 时执行的初始化逻辑
      */
     public static <T> LazyModuleHost<T> of(final String moduleName, final Supplier<T> initializer) {
@@ -52,7 +52,7 @@ public final class LazyModuleHost<T> {
     }
 
     /**
-     * 取模块实例，未初始化时先初始化。只能在主线程调用，且 ZeoliteLib 须已启用。
+     * 取模块实例，未初始化时先初始化。只能在主线程调用，且 LaktoneLib 须已启用。
      * <p>initializer 抛异常或返回 null 时不缓存，下次调用重试。
      * <p>clear 后再 install（非 reload 的 disable→enable）会重新初始化：旧实例的监听器已随插件注销，不能复用。
      */
@@ -79,8 +79,8 @@ public final class LazyModuleHost<T> {
             }
             this.instance = created;
             this.initializedGeneration = generation;
-            // 经服务器 Logger 输出：插件 Logger 会再叠加一层 [ZeoliteLib] 前缀
-            Bukkit.getLogger().info("[ZeoliteLib:" + moduleName + "] module initialized");
+            // 经服务器 Logger 输出：插件 Logger 会再叠加一层 [LaktoneLib] 前缀
+            Bukkit.getLogger().info("[LaktoneLib:" + moduleName + "] module initialized");
             return created;
         } finally {
             this.initializing = false;
