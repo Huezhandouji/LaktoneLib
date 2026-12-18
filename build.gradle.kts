@@ -24,13 +24,11 @@ dependencies {
 
     // greenrobot eventbus
     implementation("org.greenrobot:eventbus-java:3.3.1")
-
-    // ZeoliteLib 软依赖
-    compileOnly("com.zeolite:ZeoliteLib:1.0-SNAPSHOT")
 }
 
 java {
     toolchain.languageVersion = JavaLanguageVersion.of(21)
+    withSourcesJar()
 }
 
 tasks {

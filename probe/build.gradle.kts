@@ -22,7 +22,7 @@ repositories {
 dependencies {
     compileOnly("io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT")
     // 只用于编译，运行时由服务端上的 ZeoliteLib 提供
-    compileOnly("com.zeolite:ZeoliteLib:1.0-SNAPSHOT")
+    compileOnly("com.laktone:LaktoneLib:1.0-SNAPSHOT")
 }
 
 java {

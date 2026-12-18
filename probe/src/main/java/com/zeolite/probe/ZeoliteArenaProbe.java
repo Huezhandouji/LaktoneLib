@@ -94,7 +94,7 @@ public final class ZeoliteArenaProbe extends JavaPlugin {
     private void s4() {
         service.createArenaAsync(Path.of("world")).whenComplete((handle, error) -> {
             log("S4 created error=" + error);
-            final Plugin zeolite = getServer().getPluginManager().getPlugin("ZeoliteLib");
+            final Plugin zeolite = getServer().getPluginManager().getPlugin("LaktoneLib");
             getServer().getPluginManager().disablePlugin(zeolite);
             log("S4 after-disable valid=" + handle.isValid()
                 + " stillLoaded=" + (getServer().getWorld(handle.getWorld().getName()) != null)
@@ -130,7 +130,7 @@ public final class ZeoliteArenaProbe extends JavaPlugin {
         final CompletableFuture<ArenaHandle> future = service.createArenaAsync(FAT_TEMPLATE);
         future.whenComplete((handle, error) -> log("S5 future thread=" + thread() + " error=" + error));
         log("S5 create issued");
-        final Plugin zeolite = getServer().getPluginManager().getPlugin("ZeoliteLib");
+        final Plugin zeolite = getServer().getPluginManager().getPlugin("LaktoneLib");
         later(12L, () -> {
             log("S5 before-disable done=" + future.isDone() + " arenaDirs=" + arenaDirs());
             getServer().getPluginManager().disablePlugin(zeolite);

@@ -5,4 +5,4 @@ main: com.zeolite.probe.ZeoliteArenaProbe
 api-version: '1.21.11'
 load: POSTWORLD
 
-depend: [ZeoliteLib]
+depend: [LaktoneLib]

@@ -6,7 +6,4 @@ paper-plugin-loader: com.laktone.LaktonePluginLoader
 api-version: '1.21.11'
 load: POSTWORLD
 
-softdepend:
-  - ZeoliteLib
-
 authors: [ HueZhandouji ]
