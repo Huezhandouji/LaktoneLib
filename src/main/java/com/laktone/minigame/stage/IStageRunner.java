@@ -6,7 +6,7 @@ import com.laktone.minigame.IReusable;
 /**
  * 阶段驱动器
  * <p>一个 阶段 定义为一个包含start，tick，end生命周期的对象。
- *    在Laktone中，它可以是一个IStageTask，或者是一个ComplexGameStage
+ *    在Laktone中，它可以是一个SimpleGameStage，或者是一个ComplexGameStage
  *    这样可以构建成一棵树，如果需要。
  */
 public interface IStageRunner extends IReusable {

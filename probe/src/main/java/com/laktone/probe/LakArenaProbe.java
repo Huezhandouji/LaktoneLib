@@ -5,8 +5,7 @@ import com.laktone.arena.ArenaService;
 import com.laktone.minigame.IMiniGame;
 import com.laktone.minigame.MiniGame;
 import com.laktone.minigame.basic.ArenaBridgeModule;
-import com.laktone.minigame.stage.IStageTask;
-import com.laktone.minigame.stage.StageTaskRunner;
+import com.laktone.minigame.stage.SimpleGameStage;
 import org.bukkit.World;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -167,16 +166,15 @@ public final class LakArenaProbe extends JavaPlugin {
     // 会得到 zip file closed（实测）；本场景启动 MiniGame 需要加载一批首次使用的类
     private void s6() {
         // 单阶段游戏，400 tick 后自然结束，留足场景用时
-        final IStageTask stageTask = new IStageTask() {
-            private int ticks;
-
-            @Override
-            public boolean tick(IMiniGame game) {
-                return ++ticks >= 400;
-            }
-        };
         final MiniGame game = MiniGame.builder(this)
-            .stages(() -> Map.of(0, new StageTaskRunner(stageTask)))
+            .stages(() -> Map.of(0, new SimpleGameStage() {
+                private int ticks;
+
+                @Override
+                protected boolean onTick(IMiniGame game) {
+                    return ++ticks >= 400;
+                }
+            }))
             .onInitialize(g -> g.moduleManager().installModule(new ArenaBridgeModule(service)))
             .build();
         game.launch();

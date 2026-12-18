@@ -1,4 +1,4 @@
-package com.laktone.util;
+package com.laktone.util.config;
 
 import lombok.val;
 import org.bukkit.Bukkit;

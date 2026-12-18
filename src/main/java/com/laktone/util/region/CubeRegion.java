@@ -1,6 +1,6 @@
 package com.laktone.util.region;
 
-import com.laktone.util.LakConfigUtil;
+import com.laktone.util.config.LakConfigUtil;
 
 import lombok.val;
 import org.bukkit.Location;

@@ -1,31 +1,48 @@
 package com.laktone.minigame.stage;
 
 import com.laktone.minigame.IMiniGame;
-import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
 
-import java.util.Objects;
+/**
+ * 最基本的阶段：一个带 onStart / onTick / onEnd 生命周期的对象。
+ * <p>钩子依靠继承覆写。
+ */
+public class SimpleGameStage implements IStageRunner {
 
-public final class StageTaskRunner implements IStageRunner {
-
-    private final IStageTask task;
     private State state = State.PENDING;
     private boolean busy;
 
-    @ApiStatus.Internal
-    public StageTaskRunner(@NotNull IStageTask task){
-        this.task = Objects.requireNonNull(task);
+    // ===== 钩子 =====
+
+    /**
+     * 本阶段开始时调用一次：第一次 tick 的开头。下一次 tick 才开始调用 onTick
+     */
+    protected void onStart(IMiniGame game) {
     }
 
-
-    public StageTaskRunner of(@NotNull IStageTask task){
-        Objects.requireNonNull(task);
-        return new StageTaskRunner(task);
+    /**
+     * 每次驱动调用一次
+     * @return true 表示本阶段结束
+     */
+    protected boolean onTick(IMiniGame game) {
+        return true;
     }
 
+    /**
+     * 本阶段结束时调用一次。自然结束、被 abort、onStart / onTick 抛异常时都会调用
+     */
+    protected void onEnd(IMiniGame game) {
+    }
+
+    /**
+     * 复位阶段自身的状态。仅在本阶段未进行（尚未开始或已结束）时调用
+     */
+    protected void onReset() {
+    }
+
+    // ===== 生命周期 =====
 
     @Override
-    public boolean tick(IMiniGame game) {
+    public final boolean tick(IMiniGame game) {
         if (busy) throw new IllegalStateException("reentrant tick");
 
         busy = true;
@@ -34,7 +51,7 @@ public final class StageTaskRunner implements IStageRunner {
                 case PENDING -> {
                     state = State.RUNNING;
                     try {
-                        task.start(game);
+                        onStart(game);
                     } catch (RuntimeException e) {
                         endAfterFailure(game, e);
                         throw e;
@@ -44,14 +61,14 @@ public final class StageTaskRunner implements IStageRunner {
                 case RUNNING -> {
                     boolean done;
                     try {
-                        done = task.tick(game);
+                        done = onTick(game);
                     } catch (RuntimeException e) {
                         endAfterFailure(game, e);
                         throw e;
                     }
                     if (!done) yield false;
                     state = State.DONE;
-                    task.end(game);
+                    onEnd(game);
                     yield true;
                 }
                 case DONE -> true;
@@ -61,37 +78,28 @@ public final class StageTaskRunner implements IStageRunner {
         }
     }
 
-    private void endAfterFailure(IMiniGame game, RuntimeException failure) {
-        state = State.DONE;
-        try {
-            task.end(game);
-        } catch (RuntimeException cleanupFailure) {
-            failure.addSuppressed(cleanupFailure);
-        }
-    }
-
     @Override
-    public void abort(IMiniGame game) {
+    public final void abort(IMiniGame game) {
         if (busy) throw new IllegalStateException("reentrant abort");
         if (state != State.RUNNING) return;
 
         busy = true;
         try {
             state = State.DONE;
-            task.end(game);
+            onEnd(game);
         } finally {
             busy = false;
         }
     }
 
     @Override
-    public void reset() {
+    public final void reset() {
         if (busy) throw new IllegalStateException("reentrant reset");
         if (state == State.RUNNING) throw new IllegalStateException("abort before reset");
 
         busy = true;
         try {
-            task.reset();
+            onReset();
             state = State.PENDING;
         } finally {
             busy = false;
@@ -99,8 +107,18 @@ public final class StageTaskRunner implements IStageRunner {
     }
 
     @Override
-    public boolean isDone() {
+    public final boolean isDone() {
         return state == State.DONE;
+    }
+
+    // onStart / onTick 失败，本阶段直接结束，再抛出原异常
+    private void endAfterFailure(IMiniGame game, RuntimeException failure) {
+        state = State.DONE;
+        try {
+            onEnd(game);
+        } catch (RuntimeException cleanupFailure) {
+            failure.addSuppressed(cleanupFailure);
+        }
     }
 
     private enum State {

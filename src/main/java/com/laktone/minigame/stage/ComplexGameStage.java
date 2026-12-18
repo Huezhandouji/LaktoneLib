@@ -26,21 +26,6 @@ public class ComplexGameStage implements IStageRunner {
         this.runners = List.copyOf(runners);
     }
 
-    public static ComplexGameStage ofTasks(@NotNull String name, @NotNull IStageTask... tasks) {
-        List<IStageRunner> runners = new ArrayList<>(tasks.length);
-        for (val task : tasks) {
-            runners.add(new StageTaskRunner(task));
-        }
-        return new ComplexGameStage(name, runners);
-    }
-
-    public static ComplexGameStage ofTasks(@NotNull IStageTask... tasks) {
-        return ofTasks(
-                UUID.randomUUID().toString(),
-                tasks
-        );
-    }
-
     public static ComplexGameStage ofRunners(@NotNull String name, @NotNull IStageRunner... runners){
         return new ComplexGameStage(name, Arrays.stream(runners).toList());
     }
@@ -186,8 +171,8 @@ public class ComplexGameStage implements IStageRunner {
     }
 
     /**
-     * {@link ComplexGameStage} 构建器。addTask / addRunner 逐个加入子阶段，onStart / onEnd 传入 lambda 充当钩子，
-     * 方便分步添加task，免去为了写钩子而继承 ComplexGameStage
+     * {@link ComplexGameStage} 构建器。addRunner 逐个加入子阶段，onStart / onEnd 传入 lambda 充当钩子，
+     * 方便分步添加子阶段，免去为了写钩子而继承 ComplexGameStage
      */
     public static final class Builder {
 
@@ -201,15 +186,7 @@ public class ComplexGameStage implements IStageRunner {
         }
 
         /**
-         * 加入一个子任务，将为这个子任务构建 {@link StageTaskRunner}，然后按加入顺序驱动。
-         */
-        public Builder addTask(@NotNull IStageTask task) {
-            runners.add(new StageTaskRunner(Objects.requireNonNull(task, "task")));
-            return this;
-        }
-
-        /**
-         * 加入一个子阶段runner（嵌套的 ComplexGameStage 或自定义 IStageRunner），按加入顺序驱动
+         * 加入一个子阶段（SimpleGameStage、嵌套的 ComplexGameStage 或自定义 IStageRunner），按加入顺序驱动
          */
         public Builder addRunner(@NotNull IStageRunner runner) {
             runners.add(Objects.requireNonNull(runner, "runner"));
