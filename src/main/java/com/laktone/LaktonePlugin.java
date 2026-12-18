@@ -1,6 +1,5 @@
 package com.laktone;
 
-import com.hydroarena.api.ArenaService;
 import lombok.val;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.greenrobot.eventbus.EventBus;

@@ -1,9 +1,9 @@
 package com.laktone.basic.module;
 
-import com.hydroarena.api.ArenaHandle;
-import com.hydroarena.api.ArenaService;
 import com.laktone.game.IMiniGame;
 import com.laktone.game.module.GameModule;
+import com.zeolite.arena.ArenaHandle;
+import com.zeolite.arena.ArenaService;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.val;
@@ -18,7 +18,7 @@ import java.util.*;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * 对 HydroArenaAPI 的封装模块，用以在小游戏中安全创建临时世界
+ * 对 ZeoliteLib 竞技场服务的封装模块，用以在小游戏中安全创建临时世界
  * <p>竞技场世界将在本模块被卸载时全部销毁，未完成的竞技场创建将在这时被取消。
  * <p>对于一个小游戏逻辑复用在多个地图世界的情况下推荐使用这个模块，外部通过注册同id的不同地图路径让内部统一处理。
  * <p>以同一id再次获取时，名册中已销毁（或创建已被取消）的竞技场会被重新创建。

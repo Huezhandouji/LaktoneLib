@@ -1,7 +1,6 @@
 package com.laktone.util.regionRepresentation;
 
 import lombok.val;
-import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.configuration.ConfigurationSection;
@@ -12,96 +11,81 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Objects;
 
 /**
- * 表示一个球体区域。包含 {@link Vector} 中心点和半径。
- * <p>半径 >= 0。当半径等于0时，退化为一个点。
+ * 表示一个在一个世界中的球体区域。由世界与一个不区分世界的 {@link UnworldedSphereRegion} 确定。
+ * <p>几何判定、采样与体积全部交给 {@link UnworldedSphereRegion}，本类只负责世界。
  */
-public final class SphereRegion implements IRegion {
-    @Nullable
-    private final World world;
-    private final Vector center;
-    private final double radius;
+public final class SphereRegion implements IWorldedRegion {
 
-    private SphereRegion(@Nullable World world, Vector center, double radius) {
-        if (Double.isNaN(radius) || Double.isInfinite(radius) || radius < 0) {
-            throw new IllegalArgumentException("SphereRegion radius must be finite and non-negative: " + radius);
-        }
-        // Vector 是可变对象，存副本而不是直接持有调用方传入的实例
+    private final World world;
+    private final UnworldedSphereRegion shape;
+
+    private SphereRegion(@NotNull World world, @NotNull UnworldedSphereRegion shape) {
         this.world = world;
-        this.center = center.clone();
-        this.radius = radius;
+        this.shape = shape;
     }
 
     /**
      * 由世界、球心与半径创建。
      *
-     * @param world  所属世界，可为 null
+     * @param world  所属世界
      * @param center 球心位置
      * @param radius 半径，允许 0，禁止负数
      * @return 球体区域
-     * @throws NullPointerException     center 为 null
+     * @throws NullPointerException     world 或 center 为 null
      * @throws IllegalArgumentException radius 为负 / NaN / Infinity，或球心任一分量为 NaN / Infinity
      */
-    public static @NotNull SphereRegion of(@Nullable World world, @NotNull Vector center, double radius) {
-        Objects.requireNonNull(center, "center");
-        double x = center.getX();
-        double y = center.getY();
-        double z = center.getZ();
-        if (Double.isNaN(x) || Double.isInfinite(x)
-                || Double.isNaN(y) || Double.isInfinite(y)
-                || Double.isNaN(z) || Double.isInfinite(z)) {
-            throw new IllegalArgumentException("SphereRegion center components must be finite!");
-        }
-        return new SphereRegion(world, center, radius);
+    public static @NotNull SphereRegion of(@NotNull World world, @NotNull Vector center, double radius) {
+        Objects.requireNonNull(world, "world");
+        return of(world, UnworldedSphereRegion.of(center, radius));
     }
 
     /**
-     * 从配置部分解析。
-     * <p>section 需要符合以下格式:
-     * <pre>
-     * xxx_sphere_region:
-     *   type: "sphere"
-     *   world: "world"
-     *   center:
-     *     x: double
-     *     y: double
-     *     z: double
-     *   # 允许 0（退化为点），不允许为 负 / NaN / Infinity
-     *   radius: double
-     * </pre>
-     * @param section 区域配置部分
-     * @return 解析出的球体区域。无法解析时（缺少参数或参数不合法）返回 null
+     * 把一个不区分世界的球体区域绑定到世界。
+     *
+     * @param world 所属世界
+     * @param shape 球体区域
+     * @return 球体区域
+     * @throws NullPointerException world 或 shape 为 null
      */
-    public static SphereRegion parseFromConfigurationSection(@NotNull ConfigurationSection section) {
-        Objects.requireNonNull(section);
-        try {
-            val worldStr = section.getString("world");
-            if (worldStr == null) return null;
-            val world = Bukkit.getWorld(worldStr);
-            if (world == null) return null;
-
-            val type = section.getString("type");
-            if (type == null || !type.equals("sphere")) return null;
-
-            val centre = section.getVector("center");
-            if (centre == null) return null;
-            val radius = section.getDouble("radius");
-
-            return SphereRegion.of(world, centre, radius);
-        }
-        catch (RuntimeException ignored) {
-            return null;
-        }
-
+    public static @NotNull SphereRegion of(@NotNull World world, @NotNull UnworldedSphereRegion shape) {
+        Objects.requireNonNull(world, "world");
+        Objects.requireNonNull(shape, "shape");
+        return new SphereRegion(world, shape);
     }
 
     /**
-     * 球心位置。
+     * 从配置部分解析。配置格式见包文档。
+     *
+     * @param section 区域配置部分
+     * @return 解析出的球体区域，无法解析时返回 null
+     */
+    public static @Nullable SphereRegion parseFromConfigurationSection(@NotNull ConfigurationSection section) {
+        Objects.requireNonNull(section, "section");
+        val world = LakConfigUtil.readWorld(section);
+        if (world == null) return null;
+        val shape = UnworldedSphereRegion.parseFromConfigurationSection(section);
+        if (shape == null) return null;
+        return of(world, shape);
+    }
+
+    /**
+     * 所属世界。
+     *
+     * @return 世界
+     */
+    @Override
+    public @NotNull World getWorld() {
+        return world;
+    }
+
+    /**
+     * 中心点位置。
      *
      * @return 新建副本
      */
     @Override
-    public @NotNull Location getCenter() {
-        return new Location(world, center.getX(), center.getY(), center.getZ());
+    public @NotNull Location center() {
+        return shape.center().toLocation(world);
     }
 
     /**
@@ -110,11 +94,11 @@ public final class SphereRegion implements IRegion {
      * @return 半径值
      */
     public double getRadius() {
-        return radius;
+        return shape.getRadius();
     }
 
     /**
-     * 判断位置是否在球体内。要求与球心同世界，含边界。
+     * 判断位置是否在球体内。要求与本区域同世界，含边界。
      *
      * @param location 位置
      * @return 在球体内返回 true
@@ -122,31 +106,38 @@ public final class SphereRegion implements IRegion {
     @Override
     public boolean contains(@NotNull Location location) {
         Objects.requireNonNull(location, "location");
-        double dx = location.getX() - center.getX();
-        double dy = location.getY() - center.getY();
-        double dz = location.getZ() - center.getZ();
-        return Objects.equals(world, location.getWorld())
-                && dx * dx + dy * dy + dz * dz <= radius * radius;
+        return sameWorld(location) && shape.contains(location);
+    }
+
+    /**
+     * 位置所属世界已卸载时 getWorld 会抛异常，这样的位置视为不在本区域内。
+     */
+    private boolean sameWorld(@NotNull Location location) {
+        try {
+            return world.equals(location.getWorld());
+        } catch (IllegalArgumentException ignored) {
+            return false;
+        }
     }
 
     /**
      * 在球体内均匀采样一个随机点。
      *
-     * @return 位于本球体区域内的新 {@link Location}
+     * @return 位于本球体区域内的新建 {@link Location}
      */
     @Override
     public @NotNull Location randomPoint() {
-        // 球体内均匀采样：球面均匀方向（球坐标）× 半径按体积分布（r ∝ cbrt(u))
-        // radius == 0 时 cbrt(0) == 0，恒返回球心，无需特判
-        double theta = 2 * Math.PI * Math.random();
-        double phi = Math.acos(2 * Math.random() - 1);
-        double r = radius * Math.cbrt(Math.random());
-        double sinPhi = Math.sin(phi);
-        return new Location(
-                world,
-                center.getX() + r * sinPhi * Math.cos(theta),
-                center.getY() + r * sinPhi * Math.sin(theta),
-                center.getZ() + r * Math.cos(phi));
+        return shape.randomPoint().toLocation(world);
+    }
+
+    /**
+     * 体积。
+     *
+     * @return 体积，半径为 0 时为 0
+     */
+    @Override
+    public double volume() {
+        return shape.volume();
     }
 
     @Override
@@ -157,22 +148,21 @@ public final class SphereRegion implements IRegion {
         if (!(o instanceof SphereRegion other)) {
             return false;
         }
-        return Objects.equals(world, other.world)
-                && center.equals(other.center) && radius == other.radius;
+        return world.equals(other.world) && shape.equals(other.shape);
     }
 
     @Override
     public int hashCode() {
-        int result = Objects.hashCode(world);
-        result = 31 * result + center.hashCode();
-        result = 31 * result + Double.hashCode(radius);
+        int result = world.hashCode();
+        result = 31 * result + shape.hashCode();
         return result;
     }
 
     @Override
     public String toString() {
-        String worldName = world != null ? world.getName() : "null";
-        return "SphereRegion[world=" + worldName
-                + ", center=(" + center.getX() + ", " + center.getY() + ", " + center.getZ() + "), radius=" + radius + "]";
+        val center = shape.center();
+        return "SphereRegion[world=" + world.getName()
+                + ", center=(" + center.getX() + ", " + center.getY() + ", " + center.getZ()
+                + "), radius=" + shape.getRadius() + "]";
     }
 }

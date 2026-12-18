@@ -25,8 +25,8 @@ dependencies {
     // greenrobot eventbus
     implementation("org.greenrobot:eventbus-java:3.3.1")
 
-    // HydroArenaAPI 软依赖
-    compileOnly("com.hydroarena:HydroArenaAPI:1.0-SNAPSHOT")
+    // ZeoliteLib 软依赖
+    compileOnly("com.zeolite:ZeoliteLib:1.0-SNAPSHOT")
 }
 
 java {
