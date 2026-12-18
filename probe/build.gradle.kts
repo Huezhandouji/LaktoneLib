@@ -10,7 +10,7 @@ plugins {
     id("java-library")
 }
 
-group = "com.zeolite.probe"
+group = "com.laktone.probe"
 version = "1.0.0"
 
 repositories {

@@ -1,7 +1,7 @@
 name: LakArenaProbe
 version: '1.0.0'
 
-main: com.zeolite.probe.LakArenaProbe
+main: com.laktone.probe.LakArenaProbe
 api-version: '1.21.11'
 load: POSTWORLD
 

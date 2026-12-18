@@ -1,7 +1,6 @@
 package com.laktone;
 
-import com.zeolite.arena.internal.ArenaServiceProvider;
-import com.zeolite.internal.ModuleBootstrap;
+import com.laktone.arena.internal.ArenaServiceProvider;
 import org.bukkit.plugin.java.JavaPlugin;
 
 public final class LaktonePlugin extends JavaPlugin {
