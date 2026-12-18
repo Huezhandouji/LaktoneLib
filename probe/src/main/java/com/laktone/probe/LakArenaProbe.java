@@ -2,6 +2,11 @@ package com.laktone.probe;
 
 import com.laktone.arena.ArenaHandle;
 import com.laktone.arena.ArenaService;
+import com.laktone.minigame.IMiniGame;
+import com.laktone.minigame.MiniGame;
+import com.laktone.minigame.basic.ArenaBridgeModule;
+import com.laktone.minigame.stage.IStageTask;
+import com.laktone.minigame.stage.StageTaskRunner;
 import org.bukkit.World;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -11,12 +16,13 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
 
 /**
  * 竞技场模块的探针。设置环境变量 PROBE_SCENARIO 后随服务器启动自动跑一遍场景，跑完关服，结果看日志里的 [probe] 行。
- * <p>场景：{@code all} = S1 到 S5；{@code s5} = 只跑 S5（拷贝进行中禁用库）。不设置时不做任何事。
+ * <p>场景：{@code all} = S1 到 S6；{@code s5} = 只跑 S5（拷贝进行中禁用库）。不设置时不做任何事。
  */
 public final class LakArenaProbe extends JavaPlugin {
 
@@ -86,7 +92,7 @@ public final class LakArenaProbe extends JavaPlugin {
         log("S3 cancel-returned=" + cancelReturned + " isCancelled=" + future.isCancelled());
         later(60L, () -> {
             log("S3 arenaDirs-after-cancel=" + arenaDirs());
-            s4();
+            s6();
         });
     }
 
@@ -150,6 +156,58 @@ public final class LakArenaProbe extends JavaPlugin {
                     later(100L, () -> {
                         log("S5 arenaDirs-final=" + arenaDirs() + " loadedArenaWorlds=" + loadedArenaWorlds());
                         finish();
+                    });
+                });
+            });
+        });
+    }
+
+    // 桥接模块：小游戏里经 ArenaBridgeModule 创建竞技场，卸载模块时世界随之销毁。
+    // 须在 S4/S5 的禁用场景之前跑：插件被禁用后其 jar 句柄会被关闭，此后再首次加载库里的新类
+    // 会得到 zip file closed（实测）；本场景启动 MiniGame 需要加载一批首次使用的类
+    private void s6() {
+        // 单阶段游戏，400 tick 后自然结束，留足场景用时
+        final IStageTask stageTask = new IStageTask() {
+            private int ticks;
+
+            @Override
+            public boolean tick(IMiniGame game) {
+                return ++ticks >= 400;
+            }
+        };
+        final MiniGame game = MiniGame.builder(this)
+            .stages(() -> Map.of(0, new StageTaskRunner(stageTask)))
+            .onInitialize(g -> g.moduleManager().installModule(new ArenaBridgeModule(service)))
+            .build();
+        game.launch();
+        log("S6 launched state=" + game.getState());
+        later(40L, () -> {
+            final ArenaBridgeModule bridge = game.moduleManager().getModuleFirst(ArenaBridgeModule.class);
+            log("S6 modules=" + game.moduleManager().getAllInstalledModules().stream()
+                .map(module -> module.getClass().getSimpleName()).toList() + " bridgeEnabled=" + bridge.isEnabled());
+            bridge.registerWorldPath("w", Path.of("world"));
+            final CompletableFuture<ArenaHandle> first = bridge.getArenaAsync("w");
+            first.whenComplete((handle, error) -> {
+                log("S6 arena error=" + error + " valid=" + (handle != null && handle.isValid())
+                    + " isArenaWorld=" + (handle != null && service.isArenaWorld(handle.getWorld())));
+                if (handle == null) {
+                    finish();
+                    return;
+                }
+                // 同 id 再取应拿到同一个 future，不重复创建
+                log("S6 reuse-same-future=" + (bridge.getArenaAsync("w") == first));
+                final String worldName = handle.getWorld().getName();
+                later(20L, () -> {
+                    game.moduleManager().uninstallModule(ArenaBridgeModule.class);
+                    log("S6 uninstalled");
+                    later(60L, () -> {
+                        log("S6 after-uninstall stillLoaded=" + (getServer().getWorld(worldName) != null)
+                            + " valid=" + handle.isValid() + " arenaDirs=" + arenaDirs());
+                        game.terminate();
+                        later(20L, () -> {
+                            log("S6 game state=" + game.getState());
+                            s4();
+                        });
                     });
                 });
             });
