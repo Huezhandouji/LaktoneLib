@@ -6,6 +6,7 @@ import com.laktone.game.stage.GameStageManager;
 import com.laktone.game.stage.IStageRunner;
 import com.laktone.game.module.IGameModuleManager;
 import com.laktone.game.module.ModuleManager;
+import com.laktone.game.module.bundled.BukkitEventForwarderModule;
 import com.laktone.game.module.bundled.GreenrobotEventBusModule;
 import com.laktone.game.module.bundled.PlayerManagerModule;
 
@@ -198,6 +199,9 @@ public abstract class MiniGame implements IMiniGame {
 
             // 安装内置玩家管理器（默认实现，玩法可覆写 buildPlayerManagerModule 换成自定义子类）
             moduleManager.installBuiltinModule(buildPlayerManagerModule());
+
+            // 安装内置 Bukkit 事件转发模块：把常见 Bukkit 事件包装成 Lak 事件发布到游戏的事件总线
+            moduleManager.installBuiltinModule(new BukkitEventForwarderModule());
 
             onInitialize();
             initialized = true;
