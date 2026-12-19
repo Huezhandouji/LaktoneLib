@@ -1,6 +1,8 @@
 package com.laktone.util.config;
 
+import com.laktone.util.region.IRegion;
 import com.laktone.util.region.IUnworldedRegion;
+import com.laktone.util.region.IWorldedRegion;
 import lombok.val;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.InvalidConfigurationException;
@@ -23,12 +25,15 @@ import java.util.Objects;
  * <pre>{@code
  * lobby.countdown: expected a positive integer, got 0
  * specific_config.stages[2].region: invalid region of type "cub"
+ * arena.lobby: invalid region: world "wrold" is not loaded
  * }</pre>
  * <p>标量读取方法各有两个重载：只传键的是必填项，缺失即报错；多传一个默认值的是可选项，键缺失或留空时返回默认值，
  * 写了但类型不对或越界照样报错。向量、区域与子配置部分的可选形式是 {@link #vectorOrNull(String)}、
- * {@link #regionOrNull(String)} 与 {@link #sectionOrNull(String)}，缺失时返回 null。
+ * {@link #regionOrNull(String)} 等带 OrNull 的方法与 {@link #sectionOrNull(String)}，缺失时返回 null。
+ * <p>区域有三种读法：{@link #region(String)} 有世界区域与无世界区域都读，按配置里写没写 world 键来分；
+ * {@link #unworldedRegion(String)} 与 {@link #worldedRegion(String)} 只读其中一种。
  * <p>{@link LakConfigUtil} 读不到时返回 null，本类在读取失败时直接抛出带路径的异常。向量与区域仍交给
- * {@link LakConfigUtil} 与 {@link IUnworldedRegion} 解析，本类只负责报错。
+ * {@link LakConfigUtil} 与 {@link IUnworldedRegion}、{@link IWorldedRegion} 解析，本类只负责报错。
  * <p>无状态且不可变，不加载、不保存任何文件：一次解析里创建，用完即弃。
  * <pre>{@code
  * val reader = ConfigReader.of(config, "");
@@ -421,36 +426,105 @@ public final class ConfigReader {
     }
 
     /**
-     * 读键下必填的无世界区域，格式见 {@link IUnworldedRegion#parseFromConfigurationSection(ConfigurationSection)}。
+     * 读键下必填的区域，有世界区域与无世界区域均可。写了 world 键的按有世界区域读，规则同 {@link #worldedRegion(String)}；
+     * 没写的按无世界区域读，规则同 {@link #unworldedRegion(String)}。
      *
      * @param key 键
      * @return 区域
      * @throws InvalidConfigurationException 键缺失、键下不是映射，或不是合法的区域
      */
-    public @NotNull IUnworldedRegion region(@NotNull String key) throws InvalidConfigurationException {
+    public @NotNull IRegion region(@NotNull String key) throws InvalidConfigurationException {
         return parseRegion(requireSection(key, "expected a region"), join(path, key));
     }
 
     /**
-     * 读键下可选的无世界区域，格式同 {@link #region(String)}。
+     * 读键下可选的区域，规则同 {@link #region(String)}。
      *
      * @param key 键
      * @return 区域；键缺失或留空时返回 null
      * @throws InvalidConfigurationException 键下有值但不合法
      */
     @Nullable
-    public IUnworldedRegion regionOrNull(@NotNull String key) throws InvalidConfigurationException {
+    public IRegion regionOrNull(@NotNull String key) throws InvalidConfigurationException {
         return has(key) ? region(key) : null;
     }
 
     /**
-     * 把本节点自身读成无世界区域。用于列表元素这类"节点即值"的场合，格式同 {@link #region(String)}。
+     * 把本节点自身读成区域。用于列表元素这类"节点即值"的场合，规则同 {@link #region(String)}。
      *
      * @return 区域
      * @throws InvalidConfigurationException 本节点不是合法的区域
      */
-    public @NotNull IUnworldedRegion region() throws InvalidConfigurationException {
+    public @NotNull IRegion region() throws InvalidConfigurationException {
         return parseRegion(section, displayPath());
+    }
+
+    /**
+     * 读键下必填的无世界区域，格式见 {@link IUnworldedRegion#parseFromConfigurationSection(ConfigurationSection)}。
+     * 写了 world 键也无妨，照常忽略。
+     *
+     * @param key 键
+     * @return 区域
+     * @throws InvalidConfigurationException 键缺失、键下不是映射，或不是合法的无世界区域
+     */
+    public @NotNull IUnworldedRegion unworldedRegion(@NotNull String key) throws InvalidConfigurationException {
+        return parseUnworldedRegion(requireSection(key, "expected an unworlded region"), join(path, key));
+    }
+
+    /**
+     * 读键下可选的无世界区域，格式同 {@link #unworldedRegion(String)}。
+     *
+     * @param key 键
+     * @return 区域；键缺失或留空时返回 null
+     * @throws InvalidConfigurationException 键下有值但不合法
+     */
+    @Nullable
+    public IUnworldedRegion unworldedRegionOrNull(@NotNull String key) throws InvalidConfigurationException {
+        return has(key) ? unworldedRegion(key) : null;
+    }
+
+    /**
+     * 把本节点自身读成无世界区域。用于列表元素这类"节点即值"的场合，格式同 {@link #unworldedRegion(String)}。
+     *
+     * @return 区域
+     * @throws InvalidConfigurationException 本节点不是合法的无世界区域
+     */
+    public @NotNull IUnworldedRegion unworldedRegion() throws InvalidConfigurationException {
+        return parseUnworldedRegion(section, displayPath());
+    }
+
+    /**
+     * 读键下必填的有世界区域，格式见 {@link IWorldedRegion#parseFromConfigurationSection(ConfigurationSection)}。
+     * world 键必填且对应世界须已加载。
+     *
+     * @param key 键
+     * @return 区域
+     * @throws InvalidConfigurationException 键缺失、键下不是映射、world 缺失或对应世界未加载，或不是合法的有世界区域
+     */
+    public @NotNull IWorldedRegion worldedRegion(@NotNull String key) throws InvalidConfigurationException {
+        return parseWorldedRegion(requireSection(key, "expected a worlded region"), join(path, key));
+    }
+
+    /**
+     * 读键下可选的有世界区域，格式同 {@link #worldedRegion(String)}。
+     *
+     * @param key 键
+     * @return 区域；键缺失或留空时返回 null
+     * @throws InvalidConfigurationException 键下有值但不合法
+     */
+    @Nullable
+    public IWorldedRegion worldedRegionOrNull(@NotNull String key) throws InvalidConfigurationException {
+        return has(key) ? worldedRegion(key) : null;
+    }
+
+    /**
+     * 把本节点自身读成有世界区域。用于列表元素这类"节点即值"的场合，格式同 {@link #worldedRegion(String)}。
+     *
+     * @return 区域
+     * @throws InvalidConfigurationException 本节点不是合法的有世界区域
+     */
+    public @NotNull IWorldedRegion worldedRegion() throws InvalidConfigurationException {
+        return parseWorldedRegion(section, displayPath());
     }
 
     // ===== 报错 =====
@@ -688,17 +762,47 @@ public final class ConfigReader {
         throw fail(fullPath, "invalid vector");
     }
 
-    private static @NotNull IUnworldedRegion parseRegion(@NotNull ConfigurationSection section, String fullPath)
+    // 写了 world 就是有世界区域，没写就是无世界区域
+    private static @NotNull IRegion parseRegion(@NotNull ConfigurationSection section, String fullPath)
+            throws InvalidConfigurationException {
+        return section.get("world") == null
+                ? parseUnworldedRegion(section, fullPath)
+                : parseWorldedRegion(section, fullPath);
+    }
+
+    private static @NotNull IUnworldedRegion parseUnworldedRegion(@NotNull ConfigurationSection section, String fullPath)
             throws InvalidConfigurationException {
         val region = IUnworldedRegion.parseFromConfigurationSection(section);
         if (region != null) {
             return region;
         }
+        throw invalidRegion(section, fullPath);
+    }
+
+    // 有世界区域的解析器读不出世界时同样只返回 null，补查 world，把"世界没加载"与"形状写错"分开报
+    private static @NotNull IWorldedRegion parseWorldedRegion(@NotNull ConfigurationSection section, String fullPath)
+            throws InvalidConfigurationException {
+        val region = IWorldedRegion.parseFromConfigurationSection(section);
+        if (region != null) {
+            return region;
+        }
+        if (section.get("type") != null && LakConfigUtil.readWorld(section) == null) {
+            val world = section.get("world");
+            throw fail(fullPath, world == null
+                    ? "invalid region: missing world"
+                    : "invalid region: world " + describe(world) + " is not loaded");
+        }
+        throw invalidRegion(section, fullPath);
+    }
+
+    // 区域解析器读不出来时一律返回 null，这里补上 type 是否写了，报出具体是哪种情况
+    private static @NotNull InvalidConfigurationException invalidRegion(@NotNull ConfigurationSection section,
+                                                                       String fullPath) {
         val type = section.getString("type");
         if (type == null) {
-            throw fail(fullPath, "invalid region: missing type");
+            return fail(fullPath, "invalid region: missing type");
         }
-        throw fail(fullPath, "invalid region of type " + describe(type) + " (unknown type or malformed fields)");
+        return fail(fullPath, "invalid region of type " + describe(type) + " (unknown type or malformed fields)");
     }
 
     // ===== 内部：异常 =====
